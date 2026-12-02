@@ -63,18 +63,14 @@ export default function LoginPage() {
         flow: 'LOGIN',
       });
 
-      // ✅ PIN আছে কিনা চেক
-      // PIN থাকলে → AppLock নিজেই PIN modal দেখাবে
-      // PIN না থাকলে → /setup-pin এ যাবে
       let dest: string;
       if (!hasAppPin()) {
-        dest = '/setup-pin'; // ← PIN না থাকলে সেটআপ পেজ
+        dest = '/setup-pin';
       } else {
         dest = next || (isAdminRole(role) ? '/' : '/dashboard');
       }
 
       setShowSuccessLoading(true);
-
       setTimeout(() => {
         window.location.href = dest;
       }, 2500);
@@ -160,6 +156,22 @@ export default function LoginPage() {
                 {errors.password.message}
               </p>
             )}
+          </div>
+
+          {/* ✅ NEW — Forgot links */}
+          <div className="flex items-center justify-between pt-1">
+            <Link
+              href="/forgot-password"
+              className="text-[12px] font-bold text-slate-700 hover:text-slate-900 hover:underline"
+            >
+              Forgot Password?
+            </Link>
+            <Link
+              href="/forgot-pin"
+              className="text-[12px] font-bold text-slate-700 hover:text-slate-900 hover:underline"
+            >
+              Forgot PIN?
+            </Link>
           </div>
 
           {error && (

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -88,8 +87,6 @@ export default function UsersHomePage() {
     reload: reloadRewardPoints,
   } = useRewardPoints();
 
-
-
   const {
     show: showRateModal,
     open: openRateModal,
@@ -114,6 +111,9 @@ export default function UsersHomePage() {
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
 
+  // ✅ FIXED: only ONE user declaration (state-based)
+  const [user, setUser] = useState<any>(() => getAdmin());
+
   const [showInsufficientDialog, setShowInsufficientDialog] = useState(false);
   const [attemptedService, setAttemptedService] = useState('');
   const [attemptedAmount, setAttemptedAmount] = useState<number | undefined>(
@@ -123,7 +123,7 @@ export default function UsersHomePage() {
   const [activeService, setActiveService] = useState('Send Money');
   const [activeProvider, setActiveProvider] = useState('bKash');
 
-  const user = getAdmin();
+  // ❌ REMOVED: const user = getAdmin();  ← এই duplicate line সরানো হয়েছে
 
   // ==========================================
   // PIN UNLOCK -> RATE MODAL
@@ -145,21 +145,15 @@ export default function UsersHomePage() {
       }
     };
 
-    window.addEventListener(
-      'quickpay:pin-unlocked',
-      handlePinUnlocked
-    );
+    window.addEventListener('quickpay:pin-unlocked', handlePinUnlocked);
 
-    // Home page mount হওয়ার সময় pending flag check
+    // Home page mount হওয়ার সময় pending flag check
     handlePinUnlocked();
 
     return () => {
       mounted = false;
 
-      window.removeEventListener(
-        'quickpay:pin-unlocked',
-        handlePinUnlocked
-      );
+      window.removeEventListener('quickpay:pin-unlocked', handlePinUnlocked);
     };
   }, [openRateModal]);
 
@@ -261,10 +255,7 @@ export default function UsersHomePage() {
   // INSUFFICIENT BALANCE
   // ==========================================
 
-  const showBalanceError = (
-    serviceName: string,
-    amountPaisa?: number
-  ) => {
+  const showBalanceError = (serviceName: string, amountPaisa?: number) => {
     setAttemptedService(serviceName);
     setAttemptedAmount(amountPaisa);
     setShowInsufficientDialog(true);
@@ -279,8 +270,8 @@ export default function UsersHomePage() {
       accountStatus === 'BLOCKED'
         ? 'আপনার অ্যাকাউন্ট ব্লক করা হয়েছে। কোনো লেনদেন করতে পারবেন না।'
         : accountStatus === 'SUSPENDED'
-        ? 'আপনার অ্যাকাউন্ট সাসপেন্ড করা হয়েছে। কোনো লেনদেন করতে পারবেন না।'
-        : 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি।';
+          ? 'আপনার অ্যাকাউন্ট সাসপেন্ড করা হয়েছে। কোনো লেনদেন করতে পারবেন না।'
+          : 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি।';
 
     toast.show('Account Disabled', msg, 'error');
   };
@@ -289,10 +280,7 @@ export default function UsersHomePage() {
   // SERVICE CLICK
   // ==========================================
 
-  const handleServiceClick = (
-    serviceId: string,
-    providerId?: string
-  ) => {
+  const handleServiceClick = (serviceId: string, providerId?: string) => {
     if (isAccountDisabled) {
       showDisabledToast();
       return;
@@ -326,10 +314,7 @@ export default function UsersHomePage() {
       setIsDrivePackOpen(true);
     } else if (serviceId === 'Recharge') {
       setIsRechargeOpen(true);
-    } else if (
-      serviceId === 'Pay Bill' ||
-      serviceId === 'Akash Bill'
-    ) {
+    } else if (serviceId === 'Pay Bill' || serviceId === 'Akash Bill') {
       setIsPayBillOpen(true);
     } else if (serviceId === 'Banking') {
       setIsBankingOpen(true);
@@ -396,21 +381,14 @@ export default function UsersHomePage() {
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 flex justify-center overflow-x-clip">
-
       <div className="w-full max-w-md bg-slate-50 min-h-[100dvh] shadow-2xl relative overflow-x-clip flex flex-col pb-24">
-
         {/* RATE EXCHANGE MODAL */}
-        <RateExchangeModal
-          open={showRateModal}
-          onContinue={closeRateModal}
-        />
+        <RateExchangeModal open={showRateModal} onContinue={closeRateModal} />
 
         {/* ACCOUNT STATUS */}
         {isAccountDisabled && (
           <AccountStatusBanner
-            status={
-              accountStatus as 'BLOCKED' | 'SUSPENDED' | 'PENDING'
-            }
+            status={accountStatus as 'BLOCKED' | 'SUSPENDED' | 'PENDING'}
             reason={accountReason}
             onLogout={handleLogout}
           />
@@ -418,28 +396,17 @@ export default function UsersHomePage() {
 
         {/* HOME HEADER */}
         <div
-          className={
-            isAccountDisabled
-              ? 'pointer-events-none opacity-60'
-              : ''
-          }
+          className={isAccountDisabled ? 'pointer-events-none opacity-60' : ''}
         >
           <HomeHeader
             user={user}
             displayBalance={displayBalance}
             showBalance={showBalance}
             onToggleBalance={() =>
-              !isAccountDisabled &&
-              setShowBalance(!showBalance)
+              !isAccountDisabled && setShowBalance(!showBalance)
             }
-            onOpenSearch={() =>
-              !isAccountDisabled &&
-              setIsSearchOpen(true)
-            }
-            onOpenProfile={() =>
-              !isAccountDisabled &&
-              setIsProfileOpen(true)
-            }
+            onOpenSearch={() => !isAccountDisabled && setIsSearchOpen(true)}
+            onOpenProfile={() => !isAccountDisabled && setIsProfileOpen(true)}
             loading={loading}
             rightAction={<NotificationBell />}
             rewardPoints={rewardPoints}
@@ -481,17 +448,10 @@ export default function UsersHomePage() {
         {/* SETTINGS */}
         <div className={isAccountDisabled ? 'opacity-50' : ''}>
           <SettingsList
-            onProfile={() =>
-              !isAccountDisabled &&
-              setIsProfileOpen(true)
-            }
-            onPinChange={() =>
-              !isAccountDisabled &&
-              setIsPinChangeOpen(true)
-            }
+            onProfile={() => !isAccountDisabled && setIsProfileOpen(true)}
+            onPinChange={() => !isAccountDisabled && setIsPinChangeOpen(true)}
             onPasswordChange={() =>
-              !isAccountDisabled &&
-              setIsPasswordChangeOpen(true)
+              !isAccountDisabled && setIsPasswordChangeOpen(true)
             }
             onLogout={() => setIsLogoutConfirmOpen(true)}
           />
@@ -499,17 +459,10 @@ export default function UsersHomePage() {
 
         {/* BOTTOM NAV */}
         <div
-          className={
-            isAccountDisabled
-              ? 'opacity-50 pointer-events-none'
-              : ''
-          }
+          className={isAccountDisabled ? 'opacity-50 pointer-events-none' : ''}
         >
           <BottomNav
-            onProfileClick={() =>
-              !isAccountDisabled &&
-              setIsProfileOpen(true)
-            }
+            onProfileClick={() => !isAccountDisabled && setIsProfileOpen(true)}
           />
         </div>
 
@@ -537,10 +490,7 @@ export default function UsersHomePage() {
         )}
 
         {/* GIFT BOX MODAL */}
-        <GiftBoxClaimModal
-          result={claimResult}
-          onClose={clearClaimResult}
-        />
+        <GiftBoxClaimModal result={claimResult} onClose={clearClaimResult} />
 
         {/* INSUFFICIENT BALANCE */}
         <InsufficientBalanceDialog
@@ -650,8 +600,11 @@ export default function UsersHomePage() {
           onClose={() => setIsProfileOpen(false)}
           user={user}
           userInitials={userInitials}
+          onUpdated={(newUser) => {
+            console.log('✅ Profile updated in parent:', newUser);
+            setUser((prev: any) => ({ ...prev, ...newUser }));
+          }}
         />
-
       </div>
     </div>
   );

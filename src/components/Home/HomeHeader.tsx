@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -29,6 +28,84 @@ interface HomeHeaderProps {
   rewardLoading?: boolean;
 }
 
+/* ─────────────────────────────────────────────────
+ * Helpers
+ * ───────────────────────────────────────────────── */
+function isDataUri(src?: string): boolean {
+  return typeof src === 'string' && src.startsWith('data:image/');
+}
+
+function getInitials(name?: string): string {
+  if (!name) return 'QP';
+  return name
+    .trim()
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+/* ─────────────────────────────────────────────────
+ * UserAvatar — logo / image / initials
+ * ───────────────────────────────────────────────── */
+function UserAvatar({ user }: { user: any }) {
+  const src: string | undefined = user?.profileImage;
+  const initials = getInitials(user?.fullName);
+
+  // 1) Base64 → plain <img> (Next.js <Image> doesn't support data URI)
+  if (src && isDataUri(src)) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return (
+      <img
+        src={src}
+        alt={user?.fullName || 'Profile'}
+        className="h-full w-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
+
+  // 2) HTTP(s) URL → next/image
+  if (src) {
+    return (
+      <Image
+        src={src}
+        alt={user?.fullName || 'Profile'}
+        width={40}
+        height={40}
+        priority
+        className="h-full w-full object-cover"
+      />
+    );
+  }
+
+  // 3) No image → initials (fallback to logo if no name)
+  if (user?.fullName) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-500 to-blue-700 text-[13px] font-bold text-white">
+        {initials}
+      </div>
+    );
+  }
+
+  // 4) Ultimate fallback → default logo
+  return (
+    <Image
+      src="/qpaybd.png"
+      alt="QuickPay BD"
+      width={40}
+      height={40}
+      priority
+      className="h-full w-full object-cover"
+    />
+  );
+}
+
+/* ─────────────────────────────────────────────────
+ * HomeHeader
+ * ───────────────────────────────────────────────── */
 export function HomeHeader({
   user,
   displayBalance,
@@ -50,10 +127,8 @@ export function HomeHeader({
 
   return (
     <div className="relative overflow-hidden rounded-b-[26px] bg-[#F4F7FB]">
-
       {/* BANKING HEADER */}
       <div className="relative isolate overflow-hidden rounded-b-[26px] bg-[#102B46] px-4 pb-5 pt-4 text-white sm:px-5">
-
         {/* BACKGROUND DECORATION */}
         <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border border-white/[0.07]" />
         <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full border border-white/[0.06]" />
@@ -61,21 +136,14 @@ export function HomeHeader({
 
         {/* TOP BAR */}
         <div className="relative z-10 flex items-center justify-between">
-
           <button
             type="button"
             onClick={onOpenProfile}
             className="flex min-w-0 items-center gap-2.5 text-left"
           >
+            {/* ✅ USER PROFILE IMAGE */}
             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white shadow-lg">
-              <Image
-                src="/qpaybd.png"
-                alt="QuickPay BD"
-                width={40}
-                height={40}
-                priority
-                className="h-full w-full object-cover"
-              />
+              <UserAvatar user={user} />
             </div>
 
             <div className="min-w-0">
@@ -99,7 +167,6 @@ export function HomeHeader({
 
           {/* ACTIONS */}
           <div className="flex shrink-0 items-center gap-2">
-
             <button
               type="button"
               onClick={onOpenSearch}
@@ -112,21 +179,17 @@ export function HomeHeader({
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.08]">
               {rightAction !== undefined ? rightAction : <NotificationBell />}
             </div>
-
           </div>
         </div>
 
         {/* WELCOME SECTION */}
         <div className="relative z-10 mt-5 flex items-center justify-between">
-
           <div>
             <p className="text-[9px] font-bold tracking-[1.8px] text-blue-200/80">
               MY ACCOUNT
             </p>
 
-            <h2 className="mt-0.5 text-base font-bold">
-              Welcome Back!
-            </h2>
+            <h2 className="mt-0.5 text-base font-bold">Welcome Back!</h2>
           </div>
 
           <div className="flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1">
@@ -140,16 +203,13 @@ export function HomeHeader({
 
         {/* COMPACT UNIFIED BANKING CARD */}
         <div className="relative z-10 mt-3.5 overflow-hidden rounded-[23px] border border-white/15 bg-gradient-to-br from-[#244D70] via-[#193D5F] to-[#102B46] p-4 shadow-xl shadow-black/15 sm:p-5">
-
           {/* CARD DECORATIONS */}
           <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border border-white/[0.08]" />
           <div className="pointer-events-none absolute -right-4 -top-6 h-24 w-24 rounded-full border border-white/[0.07]" />
 
           {/* BALANCE HEADER */}
           <div className="relative flex items-center justify-between">
-
             <div className="flex items-center gap-2.5">
-
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
                 <Wallet className="h-[18px] w-[18px] text-blue-200" />
               </div>
@@ -163,7 +223,6 @@ export function HomeHeader({
                   QuickPay Digital Wallet
                 </p>
               </div>
-
             </div>
 
             <button
@@ -178,36 +237,25 @@ export function HomeHeader({
                 <EyeOff className="h-4 w-4 text-blue-100" />
               )}
             </button>
-
           </div>
 
           {/* BALANCE AMOUNT */}
           <div className="relative mt-4">
-
             <p className="mb-1.5 text-[9px] font-medium tracking-wide text-blue-100/60">
               TOTAL WALLET BALANCE
             </p>
 
             <div className="flex min-w-0 items-baseline gap-1.5">
-
-              <span className="text-xl font-semibold text-blue-100">
-                ৳
-              </span>
+              <span className="text-xl font-semibold text-blue-100">৳</span>
 
               <h1 className="break-all text-[32px] font-extrabold leading-none tracking-tight text-white sm:text-[38px]">
-                {loading
-                  ? '••••••'
-                  : showBalance
-                    ? formattedBalance
-                    : '••••••'}
+                {loading ? '••••••' : showBalance ? formattedBalance : '••••••'}
               </h1>
-
             </div>
           </div>
 
           {/* SECURITY STATUS */}
           <div className="relative mt-4 flex items-center justify-between">
-
             <div className="flex items-center gap-1.5">
               <LockKeyhole className="h-3 w-3 text-emerald-300" />
 
@@ -223,7 +271,6 @@ export function HomeHeader({
                 Verified Account
               </span>
             </div>
-
           </div>
 
           {/* COMPACT DIVIDER */}
@@ -231,11 +278,8 @@ export function HomeHeader({
 
           {/* REWARD POINTS - SAME CARD */}
           <div className="relative overflow-hidden rounded-xl border border-[#E9C979]/25 bg-gradient-to-r from-[#D6A94D]/15 via-[#EBCB7A]/10 to-transparent px-3 py-2.5">
-
             <div className="relative flex items-center justify-between gap-2">
-
               <div className="flex min-w-0 items-center gap-2.5">
-
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#F1D38A]/30 bg-[#E9BD62]/15">
                   <Crown className="h-[18px] w-[18px] text-[#F6D58A]" />
                 </div>
@@ -249,12 +293,10 @@ export function HomeHeader({
                     Your loyalty points
                   </p>
                 </div>
-
               </div>
 
               {/* POINTS */}
               <div className="shrink-0 text-right">
-
                 <p className="text-[20px] font-extrabold leading-none text-[#FFE3A0]">
                   {rewardLoading ? '••••' : formattedPoints}
                 </p>
@@ -262,15 +304,12 @@ export function HomeHeader({
                 <p className="mt-1 text-[8px] font-bold tracking-wider text-[#EBCB7A]">
                   POINTS
                 </p>
-
               </div>
-
             </div>
           </div>
 
           {/* CARD FOOTER */}
           <div className="relative mt-2.5 flex items-center justify-between">
-
             <div className="flex items-center gap-1">
               <Sparkles className="h-3 w-3 text-[#F6D58A]" />
 
@@ -282,14 +321,11 @@ export function HomeHeader({
             <span className="text-[8px] font-bold tracking-wider text-white/45">
               QUICKPAY BD
             </span>
-
           </div>
-
         </div>
 
         {/* BOTTOM BRANDING */}
         <div className="relative z-10 mt-3 flex items-center justify-between px-1">
-
           <div>
             <p className="text-[9px] font-extrabold tracking-[1.4px] text-white/80">
               QUICKPAY BD
@@ -307,9 +343,7 @@ export function HomeHeader({
               Wallet Active
             </span>
           </div>
-
         </div>
-
       </div>
     </div>
   );
