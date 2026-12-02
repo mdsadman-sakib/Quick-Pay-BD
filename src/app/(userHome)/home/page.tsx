@@ -88,9 +88,7 @@ export default function UsersHomePage() {
     reload: reloadRewardPoints,
   } = useRewardPoints();
 
-  // ==========================================
-  // RATE MODAL
-  // ==========================================
+
 
   const {
     show: showRateModal,
