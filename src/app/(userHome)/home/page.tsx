@@ -130,7 +130,7 @@ export default function UsersHomePage() {
     if (fresh) setUser(fresh);
   };
 
-  // ✅ Profile modal খোলার সময় fresh data load
+
   const handleOpenProfile = () => {
     if (isAccountDisabled) return;
     refreshUserFromStorage();
