@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'QPay BD',
-    short_name: 'QPay BD',
-    description: 'QPay BD Digital Wallet Management',
+    name: 'QuickPay BD',
+    short_name: 'QuickPay BD',
+    description: 'QuickPay BD Digital Wallet Management',
     start_url: '/',
     scope: '/',
     display: 'standalone',

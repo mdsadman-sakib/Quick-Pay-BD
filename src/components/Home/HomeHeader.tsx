@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   Eye,
@@ -47,13 +48,12 @@ function getInitials(name?: string): string {
 }
 
 /* ─────────────────────────────────────────────────
- * UserAvatar — logo / image / initials
+ * UserAvatar
  * ───────────────────────────────────────────────── */
 function UserAvatar({ user }: { user: any }) {
   const src: string | undefined = user?.profileImage;
   const initials = getInitials(user?.fullName);
 
-  // 1) Base64 → plain <img> (Next.js <Image> doesn't support data URI)
   if (src && isDataUri(src)) {
     // eslint-disable-next-line @next/next/no-img-element
     return (
@@ -67,7 +67,6 @@ function UserAvatar({ user }: { user: any }) {
     );
   }
 
-  // 2) HTTP(s) URL → next/image
   if (src) {
     return (
       <Image
@@ -81,7 +80,6 @@ function UserAvatar({ user }: { user: any }) {
     );
   }
 
-  // 3) No image → initials (fallback to logo if no name)
   if (user?.fullName) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-500 to-blue-700 text-[13px] font-bold text-white">
@@ -90,7 +88,6 @@ function UserAvatar({ user }: { user: any }) {
     );
   }
 
-  // 4) Ultimate fallback → default logo
   return (
     <Image
       src="/qpaybd.png"
@@ -125,10 +122,42 @@ export function HomeHeader({
 
   const formattedPoints = (rewardPoints ?? 0).toLocaleString('en-BD');
 
+  // Amount: 2s auto hide
+  const [amountVisible, setAmountVisible] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (showBalance) {
+      setAmountVisible(true);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => setAmountVisible(false), 2000);
+    } else {
+      setAmountVisible(false);
+    }
+    return () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBalance]);
+
+  const handleAmountClick = () => {
+    if (amountVisible) {
+      setAmountVisible(false);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    } else {
+      setAmountVisible(true);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => setAmountVisible(false), 2000);
+    }
+    try {
+      onToggleBalance();
+    } catch {}
+  };
+
   return (
     <div className="relative overflow-hidden rounded-b-[26px] bg-[#F4F7FB]">
       {/* BANKING HEADER */}
-      <div className="relative isolate overflow-hidden rounded-b-[26px] bg-[#102B46] px-4 pb-5 pt-4 text-white sm:px-5">
+      <div className="relative isolate overflow-hidden rounded-b-[26px] bg-[#102B46] px-4 pb-4 pt-3 text-white sm:px-5">
         {/* BACKGROUND DECORATION */}
         <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border border-white/[0.07]" />
         <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full border border-white/[0.06]" />
@@ -141,31 +170,27 @@ export function HomeHeader({
             onClick={onOpenProfile}
             className="flex min-w-0 items-center gap-2.5 text-left"
           >
-            {/* ✅ USER PROFILE IMAGE */}
             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white shadow-lg">
               <UserAvatar user={user} />
             </div>
 
             <div className="min-w-0">
-              <p className="text-[9px] font-semibold tracking-[1.5px] text-blue-200">
+              <p className="text-[9px] font-semibold tracking-[1.6px] text-blue-200/90">
                 QUICKPAY BD
               </p>
-
-              <p className="max-w-[165px] truncate text-[14px] font-bold text-white">
+              <p className="max-w-[165px] truncate text-[13.5px] font-bold leading-tight text-white">
                 {user?.fullName || 'QuickPay User'}
               </p>
-
               <div className="mt-0.5 flex items-center gap-1">
                 <ShieldCheck className="h-3 w-3 text-emerald-300" />
-                <span className="text-[9px] text-blue-100/80">
+                <span className="text-[9px] font-medium text-blue-100/75">
                   Secure Banking
                 </span>
-                <ChevronRight className="h-3 w-3 text-blue-100/60" />
+                <ChevronRight className="h-3 w-3 text-blue-100/55" />
               </div>
             </div>
           </button>
 
-          {/* ACTIONS */}
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
@@ -182,44 +207,22 @@ export function HomeHeader({
           </div>
         </div>
 
-        {/* WELCOME SECTION */}
-        <div className="relative z-10 mt-5 flex items-center justify-between">
-          <div>
-            <p className="text-[9px] font-bold tracking-[1.8px] text-blue-200/80">
-              MY ACCOUNT
-            </p>
-
-            <h2 className="mt-0.5 text-base font-bold">Welcome Back!</h2>
-          </div>
-
-          <div className="flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-
-            <span className="text-[9px] font-semibold text-emerald-200">
-              Account Active
-            </span>
-          </div>
-        </div>
-
-        {/* COMPACT UNIFIED BANKING CARD */}
-        <div className="relative z-10 mt-3.5 overflow-hidden rounded-[23px] border border-white/15 bg-gradient-to-br from-[#244D70] via-[#193D5F] to-[#102B46] p-4 shadow-xl shadow-black/15 sm:p-5">
-          {/* CARD DECORATIONS */}
+        {/* UNIFIED BANKING CARD — compact */}
+        <div className="relative z-10 mt-3 overflow-hidden rounded-[22px] border border-white/15 bg-gradient-to-br from-[#244D70] via-[#193D5F] to-[#102B46] p-4 shadow-xl shadow-black/15 sm:p-5">
           <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border border-white/[0.08]" />
           <div className="pointer-events-none absolute -right-4 -top-6 h-24 w-24 rounded-full border border-white/[0.07]" />
 
           {/* BALANCE HEADER */}
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
-                <Wallet className="h-[18px] w-[18px] text-blue-200" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">
+                <Wallet className="h-[16px] w-[16px] text-blue-200" />
               </div>
-
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[1.2px] text-blue-100/75">
+                <p className="text-[9.5px] font-bold uppercase tracking-[1.3px] text-blue-100/85">
                   Available Balance
                 </p>
-
-                <p className="text-[9px] text-white/50">
+                <p className="text-[8.5px] font-medium text-white/45">
                   QuickPay Digital Wallet
                 </p>
               </div>
@@ -227,11 +230,11 @@ export function HomeHeader({
 
             <button
               type="button"
-              onClick={onToggleBalance}
-              aria-label="Toggle balance visibility"
+              onClick={handleAmountClick}
+              aria-label={amountVisible ? 'Hide balance' : 'Show balance'}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] transition hover:bg-white/15 active:scale-90"
             >
-              {showBalance ? (
+              {amountVisible ? (
                 <Eye className="h-4 w-4 text-blue-100" />
               ) : (
                 <EyeOff className="h-4 w-4 text-blue-100" />
@@ -239,69 +242,70 @@ export function HomeHeader({
             </button>
           </div>
 
-          {/* BALANCE AMOUNT */}
-          <div className="relative mt-4">
-            <p className="mb-1.5 text-[9px] font-medium tracking-wide text-blue-100/60">
+          {/* AMOUNT */}
+          <div className="relative mt-3">
+            <p className="mb-1 text-[8.5px] font-bold tracking-[1.5px] text-blue-100/55">
               TOTAL WALLET BALANCE
             </p>
 
-            <div className="flex min-w-0 items-baseline gap-1.5">
-              <span className="text-xl font-semibold text-blue-100">৳</span>
-
-              <h1 className="break-all text-[32px] font-extrabold leading-none tracking-tight text-white sm:text-[38px]">
-                {loading ? '••••••' : showBalance ? formattedBalance : '••••••'}
+            <button
+              type="button"
+              onClick={handleAmountClick}
+              className="flex min-w-0 items-baseline gap-1.5 text-left transition active:scale-[0.99]"
+              aria-label={amountVisible ? 'Hide balance' : 'Show balance'}
+            >
+              <span className="text-lg font-semibold text-blue-100">৳</span>
+              <h1 className="break-all text-[30px] font-extrabold leading-none tracking-tight text-white sm:text-[34px]">
+                {loading
+                  ? '••••••'
+                  : amountVisible
+                    ? formattedBalance
+                    : '••••••'}
               </h1>
-            </div>
+            </button>
           </div>
 
           {/* SECURITY STATUS */}
-          <div className="relative mt-4 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
+          <div className="relative mt-3 flex items-center justify-between">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5">
               <LockKeyhole className="h-3 w-3 text-emerald-300" />
-
-              <span className="text-[9px] font-medium text-blue-100/75">
-                Protected Wallet
+              <span className="text-[8.5px] font-semibold text-emerald-200/95">
+                Protected
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5">
               <ShieldCheck className="h-3 w-3 text-emerald-300" />
-
-              <span className="text-[9px] font-semibold text-emerald-200">
-                Verified Account
+              <span className="text-[8.5px] font-semibold text-emerald-200/95">
+                Verified
               </span>
             </div>
           </div>
 
-          {/* COMPACT DIVIDER */}
-          <div className="relative my-3.5 border-t border-dashed border-white/20" />
+          <div className="relative my-3 border-t border-dashed border-white/15" />
 
-          {/* REWARD POINTS - SAME CARD */}
-          <div className="relative overflow-hidden rounded-xl border border-[#E9C979]/25 bg-gradient-to-r from-[#D6A94D]/15 via-[#EBCB7A]/10 to-transparent px-3 py-2.5">
+          {/* REWARD POINTS */}
+          <div className="relative overflow-hidden rounded-xl border border-[#E9C979]/25 bg-gradient-to-r from-[#D6A94D]/15 via-[#EBCB7A]/10 to-transparent px-3 py-2">
             <div className="relative flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#F1D38A]/30 bg-[#E9BD62]/15">
-                  <Crown className="h-[18px] w-[18px] text-[#F6D58A]" />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F1D38A]/30 bg-[#E9BD62]/15">
+                  <Crown className="h-4 w-4 text-[#F6D58A]" />
                 </div>
-
                 <div className="min-w-0">
-                  <p className="text-[9px] font-extrabold tracking-[1.2px] text-[#F6D58A]">
+                  <p className="text-[9px] font-extrabold tracking-[1.3px] text-[#F6D58A]">
                     BONUS REWARDS
                   </p>
-
-                  <p className="mt-0.5 text-[9px] text-white/55">
+                  <p className="mt-0.5 text-[8.5px] font-medium text-white/50">
                     Your loyalty points
                   </p>
                 </div>
               </div>
 
-              {/* POINTS */}
               <div className="shrink-0 text-right">
-                <p className="text-[20px] font-extrabold leading-none text-[#FFE3A0]">
+                <p className="text-[18px] font-extrabold leading-none text-[#FFE3A0]">
                   {rewardLoading ? '••••' : formattedPoints}
                 </p>
-
-                <p className="mt-1 text-[8px] font-bold tracking-wider text-[#EBCB7A]">
+                <p className="mt-0.5 text-[8px] font-bold tracking-wider text-[#EBCB7A]/80">
                   POINTS
                 </p>
               </div>
@@ -309,37 +313,33 @@ export function HomeHeader({
           </div>
 
           {/* CARD FOOTER */}
-          <div className="relative mt-2.5 flex items-center justify-between">
+          <div className="relative mt-2 flex items-center justify-between">
             <div className="flex items-center gap-1">
               <Sparkles className="h-3 w-3 text-[#F6D58A]" />
-
-              <span className="text-[9px] font-medium text-white/60">
+              <span className="text-[8.5px] font-medium text-white/55">
                 Enjoy your QuickPay rewards
               </span>
             </div>
-
-            <span className="text-[8px] font-bold tracking-wider text-white/45">
+            <span className="text-[8px] font-bold tracking-[1.3px] text-white/40">
               QUICKPAY BD
             </span>
           </div>
         </div>
 
         {/* BOTTOM BRANDING */}
-        <div className="relative z-10 mt-3 flex items-center justify-between px-1">
+        <div className="relative z-10 mt-2.5 flex items-center justify-between px-1">
           <div>
-            <p className="text-[9px] font-extrabold tracking-[1.4px] text-white/80">
+            <p className="text-[8.5px] font-extrabold tracking-[1.5px] text-white/75">
               QUICKPAY BD
             </p>
-
-            <p className="mt-0.5 text-[8px] text-blue-100/50">
+            <p className="mt-0.5 text-[8px] font-medium text-blue-100/45">
               Smart • Secure • Simple
             </p>
           </div>
 
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-
-            <span className="text-[8px] font-semibold text-white/70">
+            <span className="text-[8px] font-bold tracking-wide text-white/65">
               Wallet Active
             </span>
           </div>

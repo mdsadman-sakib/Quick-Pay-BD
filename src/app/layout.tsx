@@ -12,19 +12,19 @@ import NotificationGate from '@/components/providers/NotificationGate';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: { default: 'QPay BD', template: '%s · QPay BD' },
+  title: { default: 'QuickPay BD', template: '%s · QuickPay BD' },
   description: 'Digital Wallet Management Dashboard',
   robots: 'noindex, nofollow',
-  applicationName: 'QPay BD',
+  applicationName: 'QuickPay BD',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'QPay BD',
+    title: 'QuickPay BD',
   },
   other: {
     'mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-capable': 'yes',
-    'apple-mobile-web-app-title': 'QuickPayBD',
+    'apple-mobile-web-app-title': 'QuickPay  BD',
   },
 };
 

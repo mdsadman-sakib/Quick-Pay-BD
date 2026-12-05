@@ -1,4 +1,3 @@
-// app/home/layout.tsx
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -7,6 +6,7 @@ import { isAdminRole } from '@/components/lib/auth';
 import { useAuth } from '@/hooks/useAuth';
 import LoadingPage from '@/components/shared/LoadingPAge';
 import NotificationGate from '@/components/providers/NotificationGate';
+import { NotificationProvider } from '@/contexts/NotificationContext';
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   const { admin, ready } = useAuth(true);
@@ -22,9 +22,12 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
     return <LoadingPage />;
   }
 
-  return <>
+  return (
     <NotificationGate>
-      {children}
+      {/* ✅ USER Provider wrap করুন */}
+      <NotificationProvider actorType="USER">
+        {children}
+      </NotificationProvider>
     </NotificationGate>
-  </>;
+  );
 }

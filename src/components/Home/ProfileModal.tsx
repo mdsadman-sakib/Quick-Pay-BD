@@ -18,6 +18,8 @@ import { BKASH_PINK, BKASH_RED } from './constants';
 import { api, getErrMsg } from '@/components/lib/api';
 import { DIVISIONS } from '@/schemas/auth';
 import { useToast } from '@/components/ui/toast';
+import { updateStoredUser } from '../lib/auth';
+
 
 /* ─────────────────────────────────────────────────
  * Base64 compressor (max ~1.5MB)
@@ -75,7 +77,6 @@ function Avatar({
   alt: string;
   initials: string;
 }) {
-  // ✅ No image → initials
   if (!src) {
     return (
       <div className="w-24 h-24 rounded-full bg-white/20 ring-2 ring-white/40 flex items-center justify-center text-white font-bold text-3xl shadow-xl">
@@ -84,7 +85,6 @@ function Avatar({
     );
   }
 
-  // ✅ Base64 → regular <img> (Next.js <Image> doesn't support data URI optimization)
   if (isDataUri(src)) {
     // eslint-disable-next-line @next/next/no-img-element
     return (
@@ -98,7 +98,6 @@ function Avatar({
     );
   }
 
-  // ✅ HTTP(s) URL → next/image with optimization
   return (
     <Image
       src={src}
@@ -107,8 +106,6 @@ function Avatar({
       height={96}
       priority
       className="w-24 h-24 rounded-full object-cover ring-2 ring-white/60 shadow-xl"
-      // Remote images need `remotePatterns` in next.config.js
-      // If you use a custom domain, add it there
     />
   );
 }
@@ -121,11 +118,13 @@ export function ProfileModal({
   onClose,
   user,
   userInitials,
+  onUpdated,
 }: {
   isOpen: boolean;
   onClose: () => void;
   user: any;
   userInitials: string;
+  onUpdated?: (updatedUser: any) => void;
 }) {
   const toast = useToast();
 
@@ -141,7 +140,7 @@ export function ProfileModal({
 
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Reset state when modal opens
+  // Reset state when modal opens (or user changes)
   useEffect(() => {
     if (!isOpen) return;
     setEditing(false);
@@ -149,7 +148,14 @@ export function ProfileModal({
     setEmail(user?.email || '');
     setDivision(user?.division || '');
     setProfileImage(user?.profileImage);
-  }, [isOpen, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isOpen,
+    user?.fullName,
+    user?.email,
+    user?.division,
+    user?.profileImage,
+  ]);
 
   if (!isOpen) return null;
 
@@ -175,10 +181,12 @@ export function ProfileModal({
     try {
       const payload: any = {};
       if (fullName && fullName !== user?.fullName) payload.fullName = fullName;
-      if (email && email !== user?.email) payload.email = email;
+      if (email !== (user?.email || '')) payload.email = email;
       if (division && division !== user?.division) payload.division = division;
-      if (profileImage !== user?.profileImage) payload.profileImage = profileImage;
+      if (profileImage !== user?.profileImage)
+        payload.profileImage = profileImage;
 
+      // Nothing changed → exit edit mode
       if (Object.keys(payload).length === 0) {
         setEditing(false);
         setSaving(false);
@@ -186,20 +194,27 @@ export function ProfileModal({
       }
 
       const res = await api.patch('/auth/profile', payload);
-      const updated = res.data?.data?.account;
-      if (updated) {
-        try {
-          const stored = JSON.parse(localStorage.getItem('account') || '{}');
-          const merged = { ...stored, ...updated };
-          localStorage.setItem('account', JSON.stringify(merged));
-        } catch {}
+
+      // ✅ backend response wrapper মেলান
+      const updated =
+        res.data?.data?.account ||
+        res.data?.account ||
+        res.data?.data ||
+        null;
+
+      if (!updated) {
+        throw new Error('Invalid server response');
       }
+
+      // ✅ localStorage merge (helper — single source of truth)
+      updateStoredUser(updated);
+
+      // ✅ Parent-কে জানান যাতে UI update হয়
+      onUpdated?.(updated);
 
       toast.show('Success', 'প্রোফাইল আপডেট হয়েছে', 'success');
       setEditing(false);
       onClose();
-
-      setTimeout(() => window.location.reload(), 400);
     } catch (e: any) {
       toast.show('Error', getErrMsg(e) || 'আপডেট ব্যর্থ', 'error');
     } finally {
@@ -215,7 +230,9 @@ export function ProfileModal({
     ...(user?.division
       ? [{ label: 'Division', value: user.division, icon: Compass }]
       : []),
-    ...(user?.role ? [{ label: 'Role', value: user.role, icon: ShieldCheck }] : []),
+    ...(user?.role
+      ? [{ label: 'Role', value: user.role, icon: ShieldCheck }]
+      : []),
   ];
 
   return (
@@ -252,7 +269,6 @@ export function ProfileModal({
           )}
 
           <div className="relative z-10">
-            {/* ─── Avatar (next/image aware) ─── */}
             <div className="relative mx-auto w-24 h-24 mb-3">
               <Avatar
                 src={profileImage}

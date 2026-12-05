@@ -15,23 +15,25 @@ export default function DashboardLayout({
 }) {
   const { ready } = useAuth(true);
 
-  // ✅ Auth ready না হলে LoadingPage
   if (!ready) {
     return <LoadingPage />;
   }
 
   return (
     <NotificationGate>
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="flex-1 flex flex-col min-w-0">
-          <Header />
-          <main className="flex-1 p-4 lg:p-6 bg-background">{children}</main>
+      {/* ✅ ADMIN Provider wrap করুন */}
+      <NotificationProvider actorType="ADMIN">
+        <div className="flex min-h-screen">
+          <Sidebar />
+          <div className="flex-1 flex flex-col min-w-0">
+            <Header />
+            <main className="flex-1 p-4 lg:p-6 bg-background">{children}</main>
+          </div>
         </div>
-      </div>
 
-      {/* ✅ Toast overlay */}
-      <NotificationToast />
+        {/* ✅ Toast overlay */}
+        <NotificationToast />
+      </NotificationProvider>
     </NotificationGate>
   );
 }

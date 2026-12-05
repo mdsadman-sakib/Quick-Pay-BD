@@ -1,12 +1,14 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import {
   Users, UserCheck, UserX, Wallet, Clock, TrendingUp,
   Receipt, AlertCircle, Check, X, ArrowRightLeft,
   UserPlus, Sparkles, Activity, Zap, ChevronRight,
-  CircleDot, TrendingDown, BarChart3, Play, Trash2, Shield,
+  CircleDot, TrendingDown, BarChart3, Trash2, Shield,
+  CheckCircle2, XCircle, Ban, AlertTriangle,
+  Activity as ActivityIcon,
 } from 'lucide-react';
 import { Bkash, Nagad, Rocket } from 'react-bangla-pay-icons';
 
@@ -66,6 +68,87 @@ function getServiceLabel(type: string): string {
     ECOMMERCE: 'E-commerce',
   };
   return map[type] || type.replace(/_/g, ' ');
+}
+
+// ═══════════ Activity Config helper ═══════════
+function getActivityConfig(type: string) {
+  const map: Record<string, any> = {
+    USER_REGISTERED: {
+      icon: UserPlus,
+      label: 'New User',
+      bg: 'bg-emerald-50',
+      ring: 'ring-emerald-200',
+      iconColor: 'text-emerald-600',
+      badge: 'bg-emerald-100 text-emerald-700 ring-emerald-200',
+    },
+    TRANSACTION_CREATED: {
+      icon: ArrowRightLeft,
+      label: 'New Txn',
+      bg: 'bg-sky-50',
+      ring: 'ring-sky-200',
+      iconColor: 'text-sky-600',
+      badge: 'bg-sky-100 text-sky-700 ring-sky-200',
+    },
+    TRANSACTION_APPROVED: {
+      icon: CheckCircle2,
+      label: 'Approved',
+      bg: 'bg-green-50',
+      ring: 'ring-green-200',
+      iconColor: 'text-green-600',
+      badge: 'bg-green-100 text-green-700 ring-green-200',
+    },
+    TRANSACTION_REJECTED: {
+      icon: XCircle,
+      label: 'Rejected',
+      bg: 'bg-rose-50',
+      ring: 'ring-rose-200',
+      iconColor: 'text-rose-600',
+      badge: 'bg-rose-100 text-rose-700 ring-rose-200',
+    },
+    ADMIN_CREATED: {
+      icon: Shield,
+      label: 'Admin',
+      bg: 'bg-amber-50',
+      ring: 'ring-amber-200',
+      iconColor: 'text-amber-600',
+      badge: 'bg-amber-100 text-amber-700 ring-amber-200',
+    },
+    WALLET_ADJUST: {
+      icon: Wallet,
+      label: 'Wallet',
+      bg: 'bg-violet-50',
+      ring: 'ring-violet-200',
+      iconColor: 'text-violet-600',
+      badge: 'bg-violet-100 text-violet-700 ring-violet-200',
+    },
+    SUPPORT_TICKET: {
+      icon: AlertTriangle,
+      label: 'Support',
+      bg: 'bg-orange-50',
+      ring: 'ring-orange-200',
+      iconColor: 'text-orange-600',
+      badge: 'bg-orange-100 text-orange-700 ring-orange-200',
+    },
+    SECURITY: {
+      icon: Ban,
+      label: 'Security',
+      bg: 'bg-rose-50',
+      ring: 'ring-rose-200',
+      iconColor: 'text-rose-600',
+      badge: 'bg-rose-100 text-rose-700 ring-rose-200',
+    },
+  };
+
+  return (
+    map[type] || {
+      icon: ActivityIcon,
+      label: 'Activity',
+      bg: 'bg-slate-50',
+      ring: 'ring-slate-200',
+      iconColor: 'text-slate-600',
+      badge: 'bg-slate-100 text-slate-700 ring-slate-200',
+    }
+  );
 }
 
 // ═══════════ STAT TILE ═══════════
@@ -201,6 +284,9 @@ export default function DashboardPage() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [minTimePassed, setMinTimePassed] = useState(false);
 
+  // ✅ Notification remove state
+  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+
   const toast = useToast();
   const { withPin } = usePinGate();
 
@@ -239,7 +325,12 @@ export default function DashboardPage() {
     try {
       const statsRes = await api.get('/admin/dashboard');
       setStats(statsRes.data.data);
-      setRecentActivities(statsRes.data.data.recentActivities || []);
+
+      // ✅ removed notification বাদ দিয়ে নতুন list
+      const fresh = statsRes.data.data.recentActivities || [];
+      setRecentActivities(
+        fresh.filter((a: any) => !removingIds.has(String(a.id || a._id))),
+      );
 
       try {
         const txnsRes = await api.get('/admin/transactions/pending');
@@ -263,7 +354,8 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [removingIds]);
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -292,6 +384,34 @@ export default function DashboardPage() {
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [loadData, isAuthorized]);
+
+  // ✅ Notification remove handler
+  const handleRemoveActivity = async (activity: any) => {
+    const id = String(activity.id || activity._id);
+    if (!id) return;
+
+    // Optimistic — সাথে সাথে UI থেকে সরান
+    setRemovingIds((prev) => new Set(prev).add(id));
+    setRecentActivities((prev) =>
+      prev.filter((a) => String(a.id || a._id) !== id),
+    );
+
+    try {
+      // Backend-এ delete করুন (notification হলে)
+      if (activity.type !== 'USER_REGISTERED' && activity.type !== 'TRANSACTION_CREATED') {
+        await api.delete(`/admin/notifications/${id}`).catch(() => {});
+      }
+      toast.show('Removed', 'Activity removed from feed', 'success');
+    } catch {
+      // rollback on error
+      setRemovingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      toast.show('Error', 'Failed to remove', 'error');
+    }
+  };
 
   const handleApprove = (id: string, type: string, amount: number) => {
     withPin(async () => {
@@ -855,7 +975,104 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* MAIN CONTENT - Pending Only (Activity Feed removed) */}
+      {/* ═══════════ RECENT ACTIVITY FEED ═══════════ */}
+      <div>
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <div className="w-1 h-4 rounded-full bg-gradient-to-b from-sky-500 to-blue-500" />
+            <h2 className="text-[10.5px] font-black text-slate-700 uppercase tracking-[0.14em]">
+              Recent Activity
+            </h2>
+          </div>
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-sky-50 ring-1 ring-sky-200/60">
+            <Activity className="w-3 h-3 text-sky-600" strokeWidth={2.5} />
+            <span className="text-[9.5px] font-bold text-sky-700 uppercase tracking-wider">
+              {recentActivities.length} events
+            </span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          {recentActivities.length > 0 ? (
+            <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+              {recentActivities.map((a: any, idx: number) => {
+                const config = getActivityConfig(a.type);
+                const Icon = config.icon;
+                const id = String(a.id || a._id || idx);
+                const isRemoving = removingIds.has(id);
+
+                return (
+                  <div
+                    key={id}
+                    className={`flex items-start gap-3 p-3.5 hover:bg-slate-50/80 transition-colors relative ${
+                      isRemoving ? 'opacity-40 pointer-events-none' : ''
+                    }`}
+                  >
+                    <div
+                      className={`w-10 h-10 rounded-xl ${config.bg} ring-1 ${config.ring} flex items-center justify-center flex-shrink-0`}
+                    >
+                      <Icon className={`w-5 h-5 ${config.iconColor}`} strokeWidth={2.4} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[13px] font-bold text-slate-900 leading-tight pr-8">
+                          {a.title || 'Activity'}
+                        </p>
+                        <span
+                          className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded-md ring-1 ${config.badge} flex-shrink-0 uppercase tracking-wider`}
+                        >
+                          {config.label}
+                        </span>
+                      </div>
+                      {a.message && (
+                        <p className="text-[11.5px] text-slate-600 mt-1 leading-relaxed">
+                          {a.message}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-3 mt-2">
+                        {a.date && (
+                          <span className="text-[10px] font-medium text-slate-400">
+                            🕐 {formatDateTime(a.date)}
+                          </span>
+                        )}
+                        {a.amount && (
+                          <span className="text-[11px] font-bold text-emerald-700">
+                            {formatBDT(a.amount)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* ✅ Remove button */}
+                    <button
+                      onClick={() => handleRemoveActivity(a)}
+                      className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 flex items-center justify-center transition-colors ring-1 ring-rose-200 hover:ring-rose-300"
+                      title="Remove from feed"
+                      aria-label="Remove activity"
+                    >
+                      <X className="w-3.5 h-3.5" strokeWidth={2.8} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-center py-12 px-4">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 ring-1 ring-slate-200 flex items-center justify-center mb-3">
+                <Activity className="w-7 h-7 text-slate-400" strokeWidth={2.2} />
+              </div>
+              <p className="text-sm font-bold text-slate-700 mb-1">
+                No recent activity
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Activities will appear here as they happen
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* MAIN CONTENT - Pending Approvals */}
       <div className="rounded-2xl bg-gradient-to-br from-slate-50 via-slate-100/70 to-amber-50/30 border border-slate-200/70 shadow-sm overflow-hidden">
         <div className="relative p-4 border-b border-slate-200/60 flex items-center justify-between gap-3 flex-wrap bg-gradient-to-r from-amber-100/40 via-slate-100/50 to-transparent">
           <div className="flex items-center gap-2.5">
@@ -893,7 +1110,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* DELETE DIALOG - unchanged */}
+      {/* DELETE DIALOG */}
       <Dialog
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}

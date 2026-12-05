@@ -6,6 +6,7 @@ import {
   AlertCircle, Trash2, Users as UsersIcon, TrendingUp,
   Filter, X, MapPin, Calendar, Plus, Minus, Wallet2,
   ArrowDownLeft, ArrowUpRight, Sparkles, Shield, ShieldOff,
+  Building2,
 } from 'lucide-react';
 import { User, Paginated } from '@/types';
 import { DataTable, Column } from '@/components/shared/DataTable';
@@ -47,7 +48,6 @@ const statusColor: Record<string, 'green' | 'red' | 'yellow' | 'gray'> = {
 };
 const ALL = '__all__';
 
-// ✅ ৫টি রোল — সবসময় সব দেখাবে
 const ADMIN_ROLE_OPTIONS = [
   { value: 'MANAGER', label: 'Manager' },
   { value: 'ACCOUNTANT', label: 'Accountant' },
@@ -56,10 +56,8 @@ const ADMIN_ROLE_OPTIONS = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
 ];
 
-// ✅ বর্তমান লগইন করা অ্যাডমিনের role বের করার hook
 function useCurrentAdminRole(): string {
   const [role, setRole] = useState<string>('');
-
   useEffect(() => {
     try {
       const token =
@@ -74,7 +72,6 @@ function useCurrentAdminRole(): string {
       setRole('');
     }
   }, []);
-
   return role;
 }
 
@@ -98,6 +95,161 @@ function pickUserLocations(user: any): { register: Coords | null; lastLogin: Coo
     register: normalizeCoords(user.registerLocation),
     lastLogin: normalizeCoords(user.location),
   };
+}
+
+// ─────────────────────────────────────────────────────────
+// Bangladesh Division detect helper
+// ─────────────────────────────────────────────────────────
+type BDDivision =
+  | 'ঢাকা' | 'চট্টগ্রাম' | 'রাজশাহী' | 'খুলনা' | 'বরিশাল'
+  | 'সিলেট' | 'রংপুর' | 'ময়মনসিংহ' | '';
+
+function detectBDDivision(lat: number, lng: number): BDDivision {
+  if (lat < 20.5 || lat > 26.7 || lng < 88.0 || lng > 92.7) return '';
+
+  if (lat >= 23.2 && lat <= 24.5 && lng >= 89.6 && lng <= 91.0) return 'ঢাকা';
+  if (lat >= 20.5 && lat <= 24.0 && lng >= 91.0 && lng <= 92.7) return 'চট্টগ্রাম';
+  if (lat >= 24.0 && lat <= 25.3 && lng >= 91.0 && lng <= 92.7) return 'সিলেট';
+  if (lat >= 24.0 && lat <= 25.2 && lng >= 88.0 && lng <= 89.8) return 'রাজশাহী';
+  if (lat >= 25.2 && lat <= 26.7 && lng >= 88.0 && lng <= 89.9) return 'রংপুর';
+  if (lat >= 24.4 && lat <= 25.3 && lng >= 89.6 && lng <= 90.9) return 'ময়মনসিংহ';
+  if (lat >= 22.0 && lat <= 24.3 && lng >= 88.5 && lng <= 90.0) return 'খুলনা';
+  if (lat >= 21.5 && lat <= 23.2 && lng >= 89.8 && lng <= 91.0) return 'বরিশাল';
+
+  return '';
+}
+
+// ─────────────────────────────────────────────────────────
+// 👇 UserAvatar — now with FULLSCREEN image viewer on click
+// ─────────────────────────────────────────────────────────
+function UserAvatar({
+  user,
+  size = 'md',
+  dark = false,
+  clickable = true,
+}: {
+  user: any;
+  size?: 'sm' | 'md' | 'lg';
+  dark?: boolean;
+  clickable?: boolean;
+}) {
+  const src = user?.avatar || user?.profileImage || user?.photo || user?.image || user?.profilePic;
+  const initials = (user?.fullName || 'U')
+    .split(' ')
+    .map((w: string) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const sizes = {
+    sm: 'w-9 h-9 text-xs',
+    md: 'w-14 h-14 text-lg',
+    lg: 'w-16 h-16 sm:w-20 sm:h-20 text-xl sm:text-2xl',
+  };
+
+  const [open, setOpen] = useState(false);
+
+  // Esc key দিয়ে close
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const avatarBox = (
+    <div
+      className={`${sizes[size]} rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center font-bold ${
+        dark
+          ? 'bg-white/10 border border-white/20 text-white'
+          : 'bg-blue-50 border border-blue-100 text-blue-600'
+      } ${src && clickable ? 'cursor-zoom-in hover:ring-2 hover:ring-blue-400 transition-all' : ''}`}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={user?.fullName || 'User'}
+          className="w-full h-full object-cover"
+          onError={(e) => {
+            const el = e.target as HTMLImageElement;
+            el.style.display = 'none';
+            if (el.parentElement) {
+              el.parentElement.textContent = initials;
+            }
+          }}
+        />
+      ) : (
+        initials
+      )}
+    </div>
+  );
+
+  // No image or not clickable → show as-is
+  if (!src || !clickable) return avatarBox;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        className="focus:outline-none rounded-xl"
+        title="Click to view full image"
+      >
+        {avatarBox}
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+          onClick={() => setOpen(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          {/* Close button */}
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5" strokeWidth={2.4} />
+          </button>
+
+          {/* Name label */}
+          <div className="absolute top-4 left-4 max-w-[70%]">
+            <p className="text-white font-semibold text-sm truncate">
+              {user?.fullName || 'User'}
+            </p>
+            {user?.userId && (
+              <p className="text-white/60 font-mono text-[11px] mt-0.5">
+                {user.userId}
+              </p>
+            )}
+          </div>
+
+          {/* Image */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={user?.fullName || 'User'}
+            className="max-w-full max-h-[88vh] object-contain rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+
+          {/* Hint */}
+          <p className="absolute bottom-5 left-1/2 -translate-x-1/2 text-white/70 text-xs">
+            Click outside or press <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/90 font-mono">Esc</kbd> to close
+          </p>
+        </div>
+      )}
+    </>
+  );
 }
 
 // ─────────────────────────────────────────────────────────
@@ -218,10 +370,14 @@ function TableCountryCell({ user }: { user: any }) {
   );
 }
 
+// ─────────────────────────────────────────────────────────
+// CountryCard — Division badge
+// ─────────────────────────────────────────────────────────
 function CountryCard({ title, subtitle, location, variant = 'primary' }: {
   title: string; subtitle: string; location?: Coords | null; variant?: 'primary' | 'muted';
 }) {
   const { country, loading } = useCountry(location);
+  const division = location ? detectBDDivision(location.lat, location.lng) : '';
   const styles = variant === 'primary'
     ? { wrap: 'bg-white border-slate-200', icon: 'bg-blue-50 text-blue-600 ring-blue-100', sub: 'text-slate-500', badge: 'bg-blue-50 text-blue-700 ring-blue-100', link: 'text-blue-600 hover:text-blue-700', divider: 'border-slate-100' }
     : { wrap: 'bg-white border-slate-200', icon: 'bg-slate-50 text-slate-600 ring-slate-100', sub: 'text-slate-500', badge: 'bg-slate-100 text-slate-700 ring-slate-200', link: 'text-slate-700 hover:text-slate-900', divider: 'border-slate-100' };
@@ -253,11 +409,19 @@ function CountryCard({ title, subtitle, location, variant = 'primary' }: {
               ) : (
                 <p className="text-sm font-semibold text-slate-900 leading-tight">{country?.name || 'Unknown'}</p>
               )}
-              {country?.code && country.code !== 'UN' && (
-                <span className={`inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ring-1 ${styles.badge}`}>
-                  {country.code}
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                {country?.code && country.code !== 'UN' && (
+                  <span className={`inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded ring-1 ${styles.badge}`}>
+                    {country.code}
+                  </span>
+                )}
+                {division && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">
+                    <Building2 className="w-2.5 h-2.5" />
+                    {division}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
           <div className={`pt-2 border-t ${styles.divider}`}>
@@ -471,7 +635,7 @@ function WalletAdjustDialog({ open, onClose, user, currentBalance, onSuccess, wi
 }
 
 // ═════════════════════════════════════════════════════════
-// STATUS CHANGE DIALOG — ✅ date validation + min
+// STATUS CHANGE DIALOG
 // ═════════════════════════════════════════════════════════
 function StatusChangeDialog({ open, onClose, user, newStatus, onSuccess, withPin, toast }: {
   open: boolean; onClose: () => void; user: any; newStatus: 'SUSPENDED' | 'BLOCKED' | 'ACTIVE';
@@ -491,7 +655,6 @@ function StatusChangeDialog({ open, onClose, user, newStatus, onSuccess, withPin
   const isDestructive = newStatus !== 'ACTIVE';
   const requiresReason = newStatus === 'BLOCKED';
 
-  // ✅ datetime-local এর জন্য local min (আজকের ঠিক পরের মিনিট)
   const nowPlusOneMin = new Date(Date.now() + 60_000);
   const localMin = new Date(nowPlusOneMin.getTime() - nowPlusOneMin.getTimezoneOffset() * 60_000)
     .toISOString()
@@ -618,7 +781,7 @@ function StatusChangeDialog({ open, onClose, user, newStatus, onSuccess, withPin
 }
 
 // ═════════════════════════════════════════════════════════
-// MAKE ADMIN DIALOG — সব ৫টি রোল সবসময় দেখাবে
+// MAKE ADMIN DIALOG
 // ═════════════════════════════════════════════════════════
 function MakeAdminDialog({ open, onClose, user, onSuccess, withPin, toast }: {
   open: boolean; onClose: () => void; user: any;
@@ -734,7 +897,7 @@ function MakeAdminDialog({ open, onClose, user, onSuccess, withPin, toast }: {
 }
 
 // ═════════════════════════════════════════════════════════
-// DEMOTE ADMIN DIALOG — SUPER_ADMIN protected
+// DEMOTE ADMIN DIALOG
 // ═════════════════════════════════════════════════════════
 function DemoteAdminDialog({ open, onClose, user, adminId, adminRole, onSuccess, withPin, toast }: {
   open: boolean; onClose: () => void; user: any; adminId: string; adminRole?: string;
@@ -910,9 +1073,7 @@ export default function UsersPage() {
       key: 'fullName', label: 'Name & ID',
       render: (u: any) => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center flex-shrink-0">
-            <UserIcon className="w-4 h-4 text-blue-600" strokeWidth={2.2} />
-          </div>
+          <UserAvatar user={u} size="sm" />
           <div className="min-w-0">
             <p className="font-semibold text-slate-900 text-sm truncate">{u.fullName}</p>
             <p className="text-[11px] font-mono text-slate-500 mt-0.5">{u.userId}</p>
@@ -927,8 +1088,6 @@ export default function UsersPage() {
     },
     { key: 'phone', label: 'Phone', render: (u) => <span className="text-sm text-slate-700 font-mono">{u.phone}</span> },
     { key: 'location', label: 'Country', render: (u) => <TableCountryCell user={u as any} /> },
-
-    // ✅ Balance column
     {
       key: 'balance',
       label: 'Balance',
@@ -946,7 +1105,6 @@ export default function UsersPage() {
         );
       },
     },
-
     { key: 'status', label: 'Status', render: (u) => <Badge color={statusColor[u.status]}>{u.status}</Badge> },
     { key: 'kycStatus', label: 'KYC', render: (u) => <Badge color={u.kycStatus === 'VERIFIED' ? 'green' : 'yellow'}>{u.kycStatus}</Badge> },
     { key: 'createdAt', label: 'Joined', render: (u) => <span className="text-xs text-slate-700 font-medium">{formatDateTime(u.createdAt)}</span> },
@@ -1051,9 +1209,7 @@ export default function UsersPage() {
                   <div className="min-w-0 flex-1">
                     <DialogTitle className="text-[10px] font-semibold tracking-[0.15em] text-slate-300 uppercase mb-3">User Profile</DialogTitle>
                     <div className="flex items-center gap-3.5">
-                      <div className="w-14 h-14 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0">
-                        <UserIcon className="w-7 h-7 text-white" strokeWidth={1.8} />
-                      </div>
+                      <UserAvatar user={selectedUser.user} size="lg" dark />
                       <div className="min-w-0">
                         <h3 className="font-semibold text-lg text-white leading-tight truncate tracking-tight">{selectedUser.user.fullName}</h3>
                         <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -1181,27 +1337,22 @@ export default function UsersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Wallet Adjust Dialog */}
       <WalletAdjustDialog open={!!walletAdjustTarget} onClose={() => setWalletAdjustTarget(null)}
         user={walletAdjustTarget} currentBalance={walletAdjustBalance}
         onSuccess={refreshUserDetails} withPin={withPin} toast={toast} />
 
-      {/* Status Change Dialog */}
       <StatusChangeDialog open={!!statusChangeTarget} onClose={() => setStatusChangeTarget(null)}
         user={statusChangeTarget} newStatus={statusChangeNewStatus}
         onSuccess={load} withPin={withPin} toast={toast} />
 
-      {/* Make Admin Dialog */}
       <MakeAdminDialog open={!!makeAdminTarget} onClose={() => setMakeAdminTarget(null)}
         user={makeAdminTarget} onSuccess={refreshUserDetails} withPin={withPin} toast={toast} />
 
-      {/* Demote Admin Dialog */}
       <DemoteAdminDialog open={!!demoteAdminTarget} onClose={() => setDemoteAdminTarget(null)}
         user={demoteAdminTarget} adminId={selectedAdminId || ''}
         adminRole={selectedAdminRole}
         onSuccess={refreshUserDetails} withPin={withPin} toast={toast} />
 
-      {/* Delete Confirmation */}
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && !deleting && setDeleteTarget(null)}>
         <DialogContent className="max-w-md p-0 gap-0 border-0 overflow-hidden rounded-2xl shadow-2xl">
           <div className="bg-red-600 px-6 py-5">

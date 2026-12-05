@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getAdmin } from '@/components/lib/auth';
+import { getUser, clearAuth } from '@/components/lib/auth';
 import { api } from '@/components/lib/api';
 import { ShieldAlert } from 'lucide-react';
 
@@ -48,6 +48,7 @@ import { consumeRateModalPending } from '@/components/lib/appLock';
 import GiftBoxClaimModal from '@/components/users/GiftBoxClaimModal';
 import NotificationBell from '@/components/NotificationBell';
 import LoadingPage from '@/components/shared/LoadingPAge';
+import BannerSlider from '@/components/users/BannerSlider/BannerSlider';
 
 export default function UsersHomePage() {
   const router = useRouter();
@@ -111,135 +112,94 @@ export default function UsersHomePage() {
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
 
-  // ✅ FIXED: only ONE user declaration (state-based)
-  const [user, setUser] = useState<any>(() => getAdmin());
+  // ✅ getUser() দিয়ে user state initialize
+  const [user, setUser] = useState<any>(() => getUser());
 
   const [showInsufficientDialog, setShowInsufficientDialog] = useState(false);
   const [attemptedService, setAttemptedService] = useState('');
   const [attemptedAmount, setAttemptedAmount] = useState<number | undefined>(
-    undefined
+    undefined,
   );
 
   const [activeService, setActiveService] = useState('Send Money');
   const [activeProvider, setActiveProvider] = useState('bKash');
 
-  // ❌ REMOVED: const user = getAdmin();  ← এই duplicate line সরানো হয়েছে
+  // ✅ localStorage থেকে user refresh helper
+  const refreshUserFromStorage = () => {
+    const fresh = getUser();
+    if (fresh) setUser(fresh);
+  };
 
-  // ==========================================
+  // ✅ Profile modal খোলার সময় fresh data load
+  const handleOpenProfile = () => {
+    if (isAccountDisabled) return;
+    refreshUserFromStorage();
+    setIsProfileOpen(true);
+  };
+
   // PIN UNLOCK -> RATE MODAL
-  // ==========================================
-
   useEffect(() => {
     let mounted = true;
 
     const handlePinUnlocked = () => {
       if (!mounted) return;
-
       const isPending = consumeRateModalPending();
-
-      console.log('[Rate Modal] PIN unlock event received');
-      console.log('[Rate Modal] Pending:', isPending);
-
-      if (isPending) {
-        openRateModal();
-      }
+      if (isPending) openRateModal();
     };
 
     window.addEventListener('quickpay:pin-unlocked', handlePinUnlocked);
-
-    // Home page mount হওয়ার সময় pending flag check
     handlePinUnlocked();
 
     return () => {
       mounted = false;
-
       window.removeEventListener('quickpay:pin-unlocked', handlePinUnlocked);
     };
   }, [openRateModal]);
 
-  // ==========================================
   // INITIAL DATA LOAD
-  // ==========================================
-
   useEffect(() => {
     let active = true;
 
     (async () => {
       try {
         setLoading(true);
-
+        refreshUserFromStorage();
         const { walletData } = await checkAccountStatus();
-
         if (!active) return;
 
-        if (walletData) {
-          setWallet(walletData);
-        }
-
+        if (walletData) setWallet(walletData);
         await loadAll();
       } catch (error) {
         console.error('Initial data load failed:', error);
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     })();
 
     return () => {
       active = false;
     };
-
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ==========================================
-  // GIFT BOX DEBUG
-  // ==========================================
-
-  useEffect(() => {
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('🎁 Gift Box State:');
-    console.log('   box:', giftBox);
-    console.log('   status:', giftBox?.status);
-    console.log('   bonusAmount:', giftBox?.bonusAmount);
-    console.log('   error:', giftBoxError);
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  }, [giftBox, giftBoxError]);
-
-  // ==========================================
   // GIFT BOX AUTO REFRESH
-  // ==========================================
-
   useEffect(() => {
     const interval = setInterval(() => {
-      if (!giftBox) {
-        reloadGiftBox?.();
-      }
+      if (!giftBox) reloadGiftBox?.();
     }, 30000);
-
     return () => clearInterval(interval);
   }, [giftBox, reloadGiftBox]);
-
-  // ==========================================
-  // SERVICE SUCCESS
-  // ==========================================
 
   const handleServiceSuccess = () => {
     silentRefresh();
     reloadRewardPoints();
   };
 
-  // ==========================================
-  // GIFT BOX CLAIM
-  // ==========================================
-
   const handleGiftBoxClaim = async () => {
     if (isAccountDisabled) {
       showDisabledToast();
       return;
     }
-
     await claimGiftBox();
     silentRefresh();
     reloadRewardPoints();
@@ -248,22 +208,14 @@ export default function UsersHomePage() {
   const currentBalance = wallet?.availableBalance || 0;
 
   const hasSufficientBalance = (
-    requiredPaisa: number = MIN_SEND_AMOUNT * 100
+    requiredPaisa: number = MIN_SEND_AMOUNT * 100,
   ) => currentBalance >= requiredPaisa;
-
-  // ==========================================
-  // INSUFFICIENT BALANCE
-  // ==========================================
 
   const showBalanceError = (serviceName: string, amountPaisa?: number) => {
     setAttemptedService(serviceName);
     setAttemptedAmount(amountPaisa);
     setShowInsufficientDialog(true);
   };
-
-  // ==========================================
-  // ACCOUNT DISABLED MESSAGE
-  // ==========================================
 
   const showDisabledToast = () => {
     const msg =
@@ -276,10 +228,6 @@ export default function UsersHomePage() {
     toast.show('Account Disabled', msg, 'error');
   };
 
-  // ==========================================
-  // SERVICE CLICK
-  // ==========================================
-
   const handleServiceClick = (serviceId: string, providerId?: string) => {
     if (isAccountDisabled) {
       showDisabledToast();
@@ -287,7 +235,6 @@ export default function UsersHomePage() {
     }
 
     const isSendMoney = serviceId === 'Send Money';
-
     const isMobileBanking = [
       'bKash',
       'Nagad',
@@ -328,32 +275,20 @@ export default function UsersHomePage() {
     }
   };
 
-  // ==========================================
-  // ADD MONEY FROM DIALOG
-  // ==========================================
-
   const handleAddMoneyFromDialog = () => {
     setShowInsufficientDialog(false);
     setIsAddMoneyOpen(true);
   };
 
-  // ==========================================
-  // LOGOUT
-  // ==========================================
-
   const handleLogout = async () => {
     try {
       setLogoutLoading(true);
-
       try {
         await api.post('/auth/logout');
       } catch {}
 
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-        localStorage.removeItem('admin');
-        localStorage.removeItem('user');
-      }
+      // ✅ clearAuth helper দিয়ে সব key clear
+      clearAuth();
 
       setIsLogoutConfirmOpen(false);
       router.push('/login');
@@ -361,10 +296,6 @@ export default function UsersHomePage() {
       setLogoutLoading(false);
     }
   };
-
-  // ==========================================
-  // USER INFO
-  // ==========================================
 
   const userInitials = (user?.fullName || 'QP')
     .split(' ')
@@ -382,10 +313,8 @@ export default function UsersHomePage() {
   return (
     <div className="min-h-[100dvh] bg-slate-50 flex justify-center overflow-x-clip">
       <div className="w-full max-w-md bg-slate-50 min-h-[100dvh] shadow-2xl relative overflow-x-clip flex flex-col pb-24">
-        {/* RATE EXCHANGE MODAL */}
         <RateExchangeModal open={showRateModal} onContinue={closeRateModal} />
 
-        {/* ACCOUNT STATUS */}
         {isAccountDisabled && (
           <AccountStatusBanner
             status={accountStatus as 'BLOCKED' | 'SUSPENDED' | 'PENDING'}
@@ -394,10 +323,7 @@ export default function UsersHomePage() {
           />
         )}
 
-        {/* HOME HEADER */}
-        <div
-          className={isAccountDisabled ? 'pointer-events-none opacity-60' : ''}
-        >
+        <div className={isAccountDisabled ? 'pointer-events-none opacity-60' : ''}>
           <HomeHeader
             user={user}
             displayBalance={displayBalance}
@@ -406,7 +332,7 @@ export default function UsersHomePage() {
               !isAccountDisabled && setShowBalance(!showBalance)
             }
             onOpenSearch={() => !isAccountDisabled && setIsSearchOpen(true)}
-            onOpenProfile={() => !isAccountDisabled && setIsProfileOpen(true)}
+            onOpenProfile={handleOpenProfile}
             loading={loading}
             rightAction={<NotificationBell />}
             rewardPoints={rewardPoints}
@@ -414,7 +340,16 @@ export default function UsersHomePage() {
           />
         </div>
 
-        {/* SERVICES */}
+        <div
+          className={
+            isAccountDisabled
+              ? 'pointer-events-none opacity-50 grayscale-[40%]'
+              : ''
+          }
+        >
+          <BannerSlider />
+        </div>
+
         <div
           className={
             isAccountDisabled
@@ -429,7 +364,6 @@ export default function UsersHomePage() {
 
         <RecentActivity transactions={transactions} />
 
-        {/* PROMO */}
         <div
           className={
             isAccountDisabled
@@ -445,10 +379,9 @@ export default function UsersHomePage() {
           />
         </div>
 
-        {/* SETTINGS */}
         <div className={isAccountDisabled ? 'opacity-50' : ''}>
           <SettingsList
-            onProfile={() => !isAccountDisabled && setIsProfileOpen(true)}
+            onProfile={handleOpenProfile}
             onPinChange={() => !isAccountDisabled && setIsPinChangeOpen(true)}
             onPasswordChange={() =>
               !isAccountDisabled && setIsPasswordChangeOpen(true)
@@ -457,29 +390,21 @@ export default function UsersHomePage() {
           />
         </div>
 
-        {/* BOTTOM NAV */}
-        <div
-          className={isAccountDisabled ? 'opacity-50 pointer-events-none' : ''}
-        >
-          <BottomNav
-            onProfileClick={() => !isAccountDisabled && setIsProfileOpen(true)}
-          />
+        <div className={isAccountDisabled ? 'opacity-50 pointer-events-none' : ''}>
+          <BottomNav onProfileClick={handleOpenProfile} />
         </div>
 
-        {/* DISABLED ACCOUNT NOTICE */}
         {isAccountDisabled && (
           <div className="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
             <div className="w-full max-w-md px-3 pb-3">
               <div className="rounded-xl bg-slate-900/95 backdrop-blur-md border border-rose-500/30 shadow-2xl p-3 flex items-start gap-2.5">
                 <ShieldAlert className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-white leading-tight">
                     {accountStatus === 'BLOCKED' && 'Account Blocked'}
                     {accountStatus === 'SUSPENDED' && 'Account Suspended'}
                     {accountStatus === 'PENDING' && 'Account Pending Review'}
                   </p>
-
                   <p className="text-[10px] text-slate-300 mt-0.5 leading-relaxed">
                     সার্ভিসগুলো বন্ধ আছে। সহায়তার জন্য সাপোর্টে যোগাযোগ করুন।
                   </p>
@@ -489,10 +414,8 @@ export default function UsersHomePage() {
           </div>
         )}
 
-        {/* GIFT BOX MODAL */}
         <GiftBoxClaimModal result={claimResult} onClose={clearClaimResult} />
 
-        {/* INSUFFICIENT BALANCE */}
         <InsufficientBalanceDialog
           open={showInsufficientDialog}
           onClose={() => setShowInsufficientDialog(false)}
@@ -502,7 +425,6 @@ export default function UsersHomePage() {
           serviceName={attemptedService}
         />
 
-        {/* SEARCH */}
         <SearchModal
           open={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
@@ -514,7 +436,6 @@ export default function UsersHomePage() {
           }}
         />
 
-        {/* ADD MONEY */}
         <AddMoneyModal
           isOpen={isAddMoneyOpen}
           onClose={() => setIsAddMoneyOpen(false)}
@@ -522,7 +443,6 @@ export default function UsersHomePage() {
           contacts={contacts}
         />
 
-        {/* SERVICE */}
         <ServiceModal
           isOpen={isServiceModalOpen}
           onClose={() => setIsServiceModalOpen(false)}
@@ -530,34 +450,29 @@ export default function UsersHomePage() {
           serviceName={activeService}
         />
 
-        {/* DRIVE PACK */}
         <DrivePackModal
           isOpen={isDrivePackOpen}
           onClose={() => setIsDrivePackOpen(false)}
           onSuccess={handleServiceSuccess}
         />
 
-        {/* PAY BILL */}
         <PayBillModal
           isOpen={isPayBillOpen}
           onClose={() => setIsPayBillOpen(false)}
           onSuccess={handleServiceSuccess}
         />
 
-        {/* BANKING */}
         <BankingModal
           isOpen={isBankingOpen}
           onClose={() => setIsBankingOpen(false)}
           onSuccess={handleServiceSuccess}
         />
 
-        {/* E-COMMERCE */}
         <EcommerceModal
           isOpen={isEcommerceOpen}
           onClose={() => setIsEcommerceOpen(false)}
         />
 
-        {/* RECHARGE */}
         <RechargeModal
           isOpen={isRechargeOpen}
           onClose={() => setIsRechargeOpen(false)}
@@ -565,7 +480,6 @@ export default function UsersHomePage() {
           contacts={contacts}
         />
 
-        {/* MOBILE BANKING */}
         <MobileBankingModal
           isOpen={isMobileBankingOpen}
           onClose={() => setIsMobileBankingOpen(false)}
@@ -574,19 +488,16 @@ export default function UsersHomePage() {
           contacts={contacts}
         />
 
-        {/* PIN CHANGE */}
         <PinChangeModal
           isOpen={isPinChangeOpen}
           onClose={() => setIsPinChangeOpen(false)}
         />
 
-        {/* PASSWORD CHANGE */}
         <PasswordChangeModal
           isOpen={isPasswordChangeOpen}
           onClose={() => setIsPasswordChangeOpen(false)}
         />
 
-        {/* LOGOUT CONFIRM */}
         <LogoutConfirmModal
           isOpen={isLogoutConfirmOpen}
           onClose={() => setIsLogoutConfirmOpen(false)}
@@ -594,14 +505,12 @@ export default function UsersHomePage() {
           loading={logoutLoading}
         />
 
-        {/* PROFILE */}
         <ProfileModal
           isOpen={isProfileOpen}
           onClose={() => setIsProfileOpen(false)}
           user={user}
           userInitials={userInitials}
           onUpdated={(newUser) => {
-            console.log('✅ Profile updated in parent:', newUser);
             setUser((prev: any) => ({ ...prev, ...newUser }));
           }}
         />

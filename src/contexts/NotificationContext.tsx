@@ -61,6 +61,9 @@ export function NotificationProvider({
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const soundEnabledRef = useRef(true);
 
+  // ✅ Admin / User endpoint base
+  const base = actorType === 'ADMIN' ? '/admin/notifications' : '/notifications';
+
   // ── Load settings ──
   useEffect(() => {
     try {
@@ -95,8 +98,8 @@ export function NotificationProvider({
   const refresh = useCallback(async () => {
     try {
       const [listRes, countRes] = await Promise.all([
-        api.get('/notifications'),
-        api.get('/notifications/unread-count'),
+        api.get(base),                       // ✅ admin/user-aware
+        api.get(`${base}/unread-count`),     // ✅ admin/user-aware
       ]);
 
       const list: AppNotification[] =
@@ -135,7 +138,7 @@ export function NotificationProvider({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [base]);
 
   // ── Initial load + polling ──
   useEffect(() => {
@@ -198,25 +201,31 @@ export function NotificationProvider({
   }, [actorType, settings.pushEnabled]);
 
   // ── Actions ──
-  const markRead = useCallback(async (id: string) => {
-    await api.put(`/notifications/${id}/read`);
-    setNotifications((prev) =>
-      prev.map((n) => (n._id === id ? { ...n, read: true } : n)),
-    );
-    setUnreadCount((c) => Math.max(0, c - 1));
-  }, []);
+  const markRead = useCallback(
+    async (id: string) => {
+      await api.put(`${base}/${id}/read`);   // ✅ admin/user-aware
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === id ? { ...n, read: true } : n)),
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+    },
+    [base],
+  );
 
   const markAllRead = useCallback(async () => {
-    await api.put('/notifications/read-all');
+    await api.put(`${base}/read-all`);        // ✅ admin/user-aware
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     setUnreadCount(0);
-  }, []);
+  }, [base]);
 
-  const remove = useCallback(async (id: string) => {
-    await api.delete(`/notifications/${id}`);
-    setNotifications((prev) => prev.filter((n) => n._id !== id));
-    setUnreadCount((c) => Math.max(0, c - 1));
-  }, []);
+  const remove = useCallback(
+    async (id: string) => {
+      await api.delete(`${base}/${id}`);      // ✅ admin/user-aware
+      setNotifications((prev) => prev.filter((n) => n._id !== id));
+      setUnreadCount((c) => Math.max(0, c - 1));
+    },
+    [base],
+  );
 
   return (
     <NotificationContext.Provider
