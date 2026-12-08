@@ -51,10 +51,12 @@ export default function LoginPage() {
       };
 
       const res = await api.post('/auth/login', payload);
+
       const role = res.data.data.role;
       const account = res.data.data.account;
       const accessToken = res.data.data.accessToken;
       const refreshToken = res.data.data.refreshToken;
+
 
       const fullAdmin = { ...account, role };
       setToken(accessToken);
@@ -72,18 +74,32 @@ export default function LoginPage() {
         flow: 'LOGIN',
       });
 
+      // ─────────────────────────────────────────────
+      // 🔍 DEBUG: ROLE / PIN / NEXT CHECKS
+      // ─────────────────────────────────────────────
+      const adminCheck = isAdminRole(role);
+      const pinCheck = hasAppPin();
+
+
       let dest: string;
-      if (!hasAppPin()) {
+      if (!pinCheck) {
         dest = '/setup-pin';
       } else {
-        dest = next || (isAdminRole(role) ? '/' : '/dashboard');
+        dest = next || (adminCheck ? '/dashboard' : '/home');
       }
+
+      // ─────────────────────────────────────────────
+      // 🔍 DEBUG: FINAL DESTINATION
+      // ─────────────────────────────────────────────
+    
 
       setShowSuccessLoading(true);
       setTimeout(() => {
+        console.log('🔍 [LOGIN] Redirecting to:', dest);
         window.location.href = dest;
       }, 2500);
     } catch (e: any) {
+      console.error('❌ [LOGIN] Error:', e);
       setError(getErrMsg(e) || 'Login failed.');
       setSubmitting(false);
     }
