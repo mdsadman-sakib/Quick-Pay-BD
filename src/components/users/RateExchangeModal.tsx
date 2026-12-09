@@ -7,6 +7,10 @@ import {
   Search,
   ChevronRight,
   Megaphone,
+  ShieldCheck,
+  TrendingUp,
+  Gift,
+  Clock,
 } from 'lucide-react';
 
 import { api } from '@/components/lib/api';
@@ -52,19 +56,19 @@ const FALLBACK_RATES: Rate[] = [
 ];
 
 const FALLBACK_NOTICES: Record<string, string> = {
-  header_title: 'official notice 🔔 Quickpay BD money transfer official এজেন্ট',
-  header_subtitle: 'Money Transfer & Exchange',
-  salam_text: 'আসসালামু আলাইকুম 🤲',
-  rate_title: 'আজকের এক্সচেঞ্জ রেট',
+  header_title: 'QuickPay BD - অফিসিয়াল রেমিট্যান্স ও এক্সচেঞ্জ পার্টনার',
+  header_subtitle: 'নিরাপদ ও বিশ্বস্ত মানি ট্রান্সফার সার্ভিস',
+  salam_text: 'আসসালামু আলাইকুম, QuickPay BD-তে আপনাকে স্বাগতম।',
+  rate_title: 'আজকের অফিসিয়াল এক্সচেঞ্জ রেট',
   date_range: '১/৯/২৬ থেকে ৩০/৯/২ পর্যন্ত মেয়াদ',
-  commission_title: 'কমিশন প্যাকেজ',
-  maldives_text: 'মালদ্বীপ ২০০০ রুপিয়া ১০০ রুপিয়া ক্যাশব্যাক',
-  malaysia_500: '৫০০ রিংগিত বা ৫০০ রিয়াল প্যাকেজ অ্যাড মানি করলে ১০০ রিংগিত বা রিয়াল ক্যাশব্যাক',
-  malaysia_1000: '১০০০ থেকে ১৫০০ অ্যাড মানি করলে ১৫০ রিংগিত বা রিয়াল ক্যাশব্যাক',
-  malaysia_2000: 'এবং ২০০০ অ্যাড মানি করলে ২০০ রিংগিত বা রিয়াল ক্যাশব্যাক পাবেন 🔄',
-  recharge_msg: 'প্রিয় গ্রাহক বৃন্দ আমাদের সকল রিচার্জ সার্ভিস চালু রয়েছে দিন রাত ২৪ ঘন্টা! 👍',
-  recharge_seconds: 'মাত্র ২-১০ সেকেন্ডে রিচার্জ করুন দেশের যেকোনো প্রান্ত থেকে!',
-  commission_reminder: 'সাথে আকর্ষনীয় কমিশন তো রয়েছেই! 🟢',
+  commission_title: 'বিশেষ কমিশন ও ক্যাশব্যাক অফার',
+  maldives_text: 'মালদ্বীপ থেকে ২০০০ রুপিয়া পাঠালে ১০০ রুপিয়া নগদ ক্যাশব্যাক।',
+  malaysia_500: 'মালয়েশিয়া/কাতার/সৌদি আরব থেকে ৫০০ রিয়াল/রিংগিত পাঠালে ১০০ টাকা ক্যাশব্যাক।',
+  malaysia_1000: '১০০০ থেকে ১৫০০ রিয়াল/রিংগিত পাঠালে ১৫০ টাকা ক্যাশব্যাক।',
+  malaysia_2000: '২০০০ রিয়াল/রিংগিত বা তার বেশি পাঠালে ২০০ টাকা ক্যাশব্যাক।',
+  recharge_msg: 'আমাদের সকল মোবাইল রিচার্জ সার্ভিস ২৪/৭ চালু আছে।',
+  recharge_seconds: 'মাত্র ২-১০ সেকেন্ডে দেশের যেকোনো প্রান্তে রিচার্জ করুন।',
+  commission_reminder: 'সাথে আকর্ষণীয় এজেন্ট কমিশন তো রয়েছেই।',
   search_placeholder: 'খুঁজুন...',
   loading_text: 'রেট লোড হচ্ছে...',
   refresh_label: 'রিফ্রেশ',
@@ -103,7 +107,6 @@ export function RateExchangeModal({ open, onContinue }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
 
-  /* ── Load rates + notices ── */
   const loadAll = async () => {
     setLoading(true);
     setError(null);
@@ -163,66 +166,67 @@ export function RateExchangeModal({ open, onContinue }: Props) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-md sm:p-4">
-      {/* ═══════════ MODAL CONTAINER ═══════════ */}
-      <div className="relative flex h-[96dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-slate-100 bg-white shadow-[0_20px_60px_-15px_rgba(15,23,42,0.35)] sm:h-auto sm:max-h-[94vh] sm:rounded-3xl">
+    <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm sm:p-4 font-sans animate-in fade-in">
+      
+      <div className="relative flex h-[96dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[32px] sm:rounded-[24px] border border-slate-200 bg-[#F8FAFC] shadow-2xl animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-300 sm:h-auto sm:max-h-[94vh]">
 
-        {/* ═══════════ HEADER — Soft White ═══════════ */}
-        <div className="shrink-0 border-b border-slate-100 bg-white px-5 py-4">
+        {/* ═══════════ HEADER (Banking Style) ═══════════ */}
+        <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow-md shadow-purple-200">
-              <Megaphone className="h-5 w-5" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md">
+              <Megaphone className="h-6 w-6" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
-                <h1 className="text-[14px] font-bold text-slate-900 leading-snug">
+                <h1 className="text-[15px] font-bold text-slate-900 leading-snug">
                   {notices.header_title}
                 </h1>
                 <button
                   onClick={onContinue}
                   aria-label="Close"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 active:scale-95"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800 active:scale-95"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" strokeWidth={2.5} />
                 </button>
               </div>
-              <p className="mt-1 text-[11px] font-medium text-slate-400">
+              <p className="mt-1 text-[11px] font-medium text-slate-500">
                 {notices.header_subtitle}
               </p>
             </div>
           </div>
         </div>
 
-        {/* ═══════════ BODY — Pure White ═══════════ */}
-        <div className="flex-1 overflow-y-auto bg-white overscroll-contain">
-          <div className="px-5 py-5 space-y-5">
+        {/* ═══════════ BODY ═══════════ */}
+        <div className="flex-1 overflow-y-auto bg-[#F8FAFC] overscroll-contain">
+          <div className="px-5 py-5 space-y-6">
 
             {/* Salaam */}
-            <div className="flex items-center gap-2.5">
-              <span className="text-lg">👨‍💼</span>
-              <p className="text-[13.5px] font-semibold text-slate-800 leading-relaxed">
+            <div className="flex items-center gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <span className="text-xl">👨‍💼</span>
+              <p className="text-[14px] font-bold text-slate-800 leading-relaxed">
                 {notices.salam_text}
               </p>
             </div>
 
             {/* Rate Title */}
             <div>
-              <p className="text-[13.5px] font-bold text-slate-900 tracking-tight">
+              <h2 className="text-[16px] font-black text-slate-900 tracking-tight flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600" />
                 {notices.rate_title}
-              </p>
+              </h2>
             </div>
 
             {/* ═══════════ RATE LIST ═══════════ */}
-            <div className="space-y-2.5">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden divide-y divide-slate-100">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-10">
-                  <RefreshCw className="h-6 w-6 animate-spin text-purple-500" />
-                  <p className="mt-3 text-[11px] font-medium text-slate-500">
+                  <RefreshCw className="h-6 w-6 animate-spin text-slate-400" />
+                  <p className="mt-3 text-[12px] font-medium text-slate-500">
                     {notices.loading_text}
                   </p>
                 </div>
               ) : filtered.length === 0 ? (
-                <p className="py-6 text-center text-[11px] font-medium text-slate-400">
+                <p className="py-8 text-center text-[12px] font-medium text-slate-500">
                   {query ? notices.no_results : notices.no_rates}
                 </p>
               ) : (
@@ -231,22 +235,22 @@ export function RateExchangeModal({ open, onContinue }: Props) {
                   return (
                     <div
                       key={`${r.currency}-${idx}`}
-                      className="flex items-start gap-2 rounded-lg px-1 py-0.5 transition-colors hover:bg-slate-50/60"
+                      className="flex items-center justify-between px-4 py-3.5 transition-colors hover:bg-slate-50"
                     >
-                      <span className="mt-0.5 text-[13px] leading-none">💰</span>
-                      <p className="flex-1 text-[13px] leading-relaxed text-slate-800">
-                        <span className="font-semibold text-slate-900">{name}</span>
-                        {' ১ '}
-                        <span className="font-medium text-slate-500">
-                          {getUnitLabel(name, r.currency)}
-                        </span>
-                        {' '}
-                        <span className="font-bold text-purple-600 tabular-nums">
-                          {Number(r.buy).toFixed(2)}
-                        </span>
-                        <span className="font-medium text-slate-600"> টাকা</span>
-                        <span className="ml-1">{r.flag}</span>
-                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-[16px] leading-none">{r.flag}</span>
+                        <div>
+                          <p className="text-[13px] font-bold text-slate-800">{name}</p>
+                          <p className="text-[10px] text-slate-500 font-medium">১ {getUnitLabel(name, r.currency)}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="text-right">
+                        <p className="text-[15px] font-black text-slate-900 tabular-nums">
+                          ৳ {Number(r.buy).toFixed(2)}
+                        </p>
+                        <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wide mt-0.5">Buy Rate</p>
+                      </div>
                     </div>
                   );
                 })
@@ -256,48 +260,46 @@ export function RateExchangeModal({ open, onContinue }: Props) {
             {/* Search */}
             {!loading && rates.length > 5 && (
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={notices.search_placeholder}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-[11.5px] font-medium text-slate-700 placeholder-slate-400 shadow-sm outline-none transition focus:border-purple-300 focus:ring-2 focus:ring-purple-100"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-[13px] font-semibold text-slate-800 placeholder-slate-400 shadow-sm outline-none transition focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5"
                 />
               </div>
             )}
 
-            {/* Divider */}
-            <div className="h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-
             {/* Date Range */}
             {notices.date_range && (
-              <div className="rounded-lg bg-slate-50/70 px-3 py-2">
-                <p className="text-[11.5px] font-medium leading-relaxed text-slate-600">
+              <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 flex items-start gap-2">
+                <Clock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <p className="text-[12px] font-semibold leading-relaxed text-blue-900">
                   {notices.date_range}
                 </p>
               </div>
             )}
 
             {/* ═══════════ COMMISSION ═══════════ */}
-            <div className="space-y-2">
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-[13px]">➡️</span>
-                <p className="flex-1 text-[13px] font-bold leading-relaxed text-slate-900">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex items-start gap-2 border-b border-slate-100 pb-2">
+                <Gift className="w-4 h-4 text-slate-800 shrink-0 mt-0.5" />
+                <p className="flex-1 text-[14px] font-bold text-slate-900">
                   {notices.commission_title}
                 </p>
               </div>
 
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-[13px]">💰</span>
-                <p className="flex-1 text-[12.5px] leading-relaxed text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <span className="text-[14px] mt-0.5">💰</span>
+                <p className="flex-1 text-[12px] leading-relaxed text-slate-600 font-medium">
                   {notices.maldives_text}
                 </p>
               </div>
 
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-[13px]">💸</span>
-                <div className="flex-1 space-y-1.5 text-[12.5px] leading-relaxed text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <span className="text-[14px] mt-0.5">💸</span>
+                <div className="flex-1 space-y-2 text-[12px] leading-relaxed text-slate-600 font-medium">
                   <p>{notices.malaysia_500}</p>
                   <p>{notices.malaysia_1000}</p>
                   <p>{notices.malaysia_2000}</p>
@@ -305,28 +307,25 @@ export function RateExchangeModal({ open, onContinue }: Props) {
               </div>
             </div>
 
-            {/* Divider */}
-            <div className="h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-
             {/* Recharge */}
-            <div className="space-y-2.5">
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-[13px]">❤️</span>
-                <p className="flex-1 text-[12.5px] font-semibold leading-relaxed text-slate-800">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex items-start gap-2.5">
+                <span className="text-[14px] mt-0.5">❤️</span>
+                <p className="flex-1 text-[12.5px] font-bold leading-relaxed text-slate-800">
                   {notices.recharge_msg}
                 </p>
               </div>
 
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-[13px]">⏱️</span>
-                <p className="flex-1 text-[12.5px] leading-relaxed text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <TrendingUp className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
+                <p className="flex-1 text-[12px] leading-relaxed text-slate-600 font-medium">
                   {notices.recharge_seconds}
                 </p>
               </div>
 
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 text-[13px]">💰</span>
-                <p className="flex-1 text-[12.5px] leading-relaxed text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <span className="text-[14px] mt-0.5">💰</span>
+                <p className="flex-1 text-[12px] leading-relaxed text-slate-600 font-medium">
                   {notices.commission_reminder}
                 </p>
               </div>
@@ -334,8 +333,8 @@ export function RateExchangeModal({ open, onContinue }: Props) {
 
             {/* Error */}
             {error && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2">
-                <p className="text-[10.5px] font-medium text-amber-800">{error}</p>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <p className="text-[11px] font-bold text-amber-800">{error}</p>
               </div>
             )}
 
@@ -344,9 +343,9 @@ export function RateExchangeModal({ open, onContinue }: Props) {
               <button
                 onClick={loadAll}
                 disabled={loading}
-                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-purple-600 transition hover:bg-purple-50 hover:text-purple-700 disabled:opacity-60"
+                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-bold text-slate-600 transition hover:bg-slate-200 disabled:opacity-60"
               >
-                <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                 {notices.refresh_label}
               </button>
             </div>
@@ -354,13 +353,13 @@ export function RateExchangeModal({ open, onContinue }: Props) {
         </div>
 
         {/* ═══════════ FOOTER ═══════════ */}
-        <div className="shrink-0 border-t border-slate-100 bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+        <div className="shrink-0 border-t border-slate-200 bg-white px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
           <button
             onClick={onContinue}
-            className="group flex w-full items-center justify-between rounded-xl bg-emerald-50/60 px-4 py-3 text-[13px] font-bold text-emerald-700 transition hover:bg-emerald-50 active:scale-[0.99]"
+            className="group flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-4 text-[15px] font-bold text-white transition hover:bg-slate-800 active:scale-[0.98] shadow-lg shadow-slate-900/20"
           >
-            <span className="flex-1 text-right">{notices.continue_label}</span>
-            <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            <span>{notices.continue_label}</span>
+            <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
           </button>
         </div>
       </div>

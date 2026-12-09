@@ -3,29 +3,35 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  hasAppPin,
   getRefreshToken,
-  verifyAppPin,
   setRefreshToken,
   fullLogout,
   isPinTokenValid,
   setPinToken,
+  clearPinToken,
   consumeJustSetup,
   shouldShowWelcome,
   markWelcomeShown,
   markRateModalPending,
+  verifyPinOnServer,
 } from '@/components/lib/appLock';
 import { api } from '@/components/lib/api';
 import { subscribeToPush } from '@/components/lib/push';
-import { getToken, setToken } from '@/components/lib/auth';
-import { Loader2, ShieldCheck } from 'lucide-react';
+import { setToken } from '@/components/lib/auth';
+import { Loader2, ShieldCheck, Lock } from 'lucide-react';
 import Loading from '@/app/loading';
 
-const PUBLIC_ROUTES = ['/login', '/register'];
+const PUBLIC_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-pin',
+  '/forgot-password',
+];
+
 const SPLASH_MS = 1200;
 const WELCOME_MS = 1800;
 const MAX_ATTEMPTS = 5;
-const PIN_SESSION_MS = 12 * 60 * 60 * 1000; // 12h
+const PIN_SESSION_MS = 12 * 60 * 60 * 1000;
 
 export function AppLock({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -48,8 +54,30 @@ export function AppLock({ children }: { children: React.ReactNode }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const attemptsRef = useRef(0);
   const busyRef = useRef(false);
+  const lockedRef = useRef(false);
+  const unlockGraceRef = useRef(0);
+  const isPublicRef = useRef(false);
 
   const isPublic = PUBLIC_ROUTES.some((p) => pathname?.startsWith(p));
+  isPublicRef.current = isPublic;
+
+  /* ---------------- Lock helper ---------------- */
+  const lockNow = useCallback(() => {
+    if (isPublicRef.current) return;
+    if (!getRefreshToken()) return;
+    if (lockedRef.current) return;
+
+    lockedRef.current = true;
+    setLocked(true);
+    setPin('');
+    setError('');
+    setAttempts(0);
+    attemptsRef.current = 0;
+    setLoading(false);
+    setUnlocking(false);
+    busyRef.current = false;
+    clearPinToken();
+  }, []);
 
   /* ---------------- Account info ---------------- */
   useEffect(() => {
@@ -57,9 +85,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
       const acc = JSON.parse(localStorage.getItem('account') || '{}');
       if (acc.fullName) setUserName(acc.fullName);
       if (acc.phone) setUserPhone(acc.phone);
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }, [locked]);
 
   /* ---------------- Splash ---------------- */
@@ -71,9 +97,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     const t = setTimeout(() => {
       try {
         sessionStorage.setItem('splash_seen', '1');
-      } catch {
-        /* ignore */
-      }
+      } catch {}
       setSplashDone(true);
     }, SPLASH_MS);
     return () => clearTimeout(t);
@@ -84,14 +108,14 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     if (!splashDone) return;
 
     if (isPublic) {
+      lockedRef.current = false;
       setLocked(false);
       lastRedirect.current = null;
       setSessionChecked(true);
       return;
     }
 
-    const hasPin = hasAppPin();
-    const hasSession = !!getRefreshToken(); // access token lagbe na
+    const hasSession = !!getRefreshToken();
     const pinValid = isPinTokenValid();
 
     let justSetup = false;
@@ -101,6 +125,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     }
 
     if (!hasSession) {
+      lockedRef.current = false;
       setLocked(false);
       if (pathname !== '/login' && lastRedirect.current !== '/login') {
         lastRedirect.current = '/login';
@@ -112,6 +137,8 @@ export function AppLock({ children }: { children: React.ReactNode }) {
 
     if (justSetup) {
       setPinToken('ok', Date.now() + PIN_SESSION_MS);
+      unlockGraceRef.current = Date.now() + 3000;
+      lockedRef.current = false;
       setLocked(false);
       lastRedirect.current = null;
       if (shouldShowWelcome()) setShowWelcome(true);
@@ -119,13 +146,15 @@ export function AppLock({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (!hasPin || pinValid) {
+    if (pinValid) {
+      lockedRef.current = false;
       setLocked(false);
       lastRedirect.current = null;
       setSessionChecked(true);
       return;
     }
 
+    lockedRef.current = true;
     setLocked(true);
     lastRedirect.current = null;
     setSessionChecked(true);
@@ -141,28 +170,46 @@ export function AppLock({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [showWelcome]);
 
-  /* ---------------- Visibility lock ---------------- */
+  /* ---------------- LOCK ON LEAVE ---------------- */
   useEffect(() => {
     if (isPublic) return;
+    if (!splashDone || !sessionChecked) return;
 
     const onVisibility = () => {
-      if (!document.hidden) return;
-      if (locked) return; // ইতিমধ্যে lock screen-এ, typed PIN নষ্ট করো না
-      if (hasAppPin() && !isPinTokenValid()) {
-        setLocked(true);
-        setPin('');
-        setError('');
-        setAttempts(0);
-        attemptsRef.current = 0;
-        setLoading(false);
-        setUnlocking(false);
-        busyRef.current = false;
-      }
+      if (document.hidden) lockNow();
+    };
+
+    const onBlur = () => {
+      if (Date.now() < unlockGraceRef.current) return;
+      lockNow();
+    };
+
+    const onPageHide = () => {
+      lockNow();
+    };
+
+    const onPopState = () => {
+      lockNow();
+    };
+
+    const onFreeze = () => {
+      lockNow();
     };
 
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [isPublic, locked]);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('freeze', onFreeze as any);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('freeze', onFreeze as any);
+    };
+  }, [isPublic, splashDone, sessionChecked, lockNow]);
 
   /* ---------------- Push ---------------- */
   useEffect(() => {
@@ -173,11 +220,9 @@ export function AppLock({ children }: { children: React.ReactNode }) {
         ? 'ADMIN'
         : 'USER';
       subscribeToPush(role).catch((e) =>
-        console.warn('[push] failed:', e?.message)
+        console.warn('[push] failed:', e?.message),
       );
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }, [locked, isPublic, showWelcome]);
 
   /* ---------------- Unlock ---------------- */
@@ -188,29 +233,24 @@ export function AppLock({ children }: { children: React.ReactNode }) {
       setLoading(true);
       setError('');
 
-      let ok = false;
-      try {
-        ok = await verifyAppPin(entered);
-      } catch (e) {
-        console.error('[unlock] PIN verify threw:', e);
-        setLoading(false);
-        setPin('');
-        setError('পিন যাচাই করা যায়নি। আবার চেষ্টা করুন।');
-        busyRef.current = false;
-        return;
-      }
+      const result = await verifyPinOnServer(entered);
 
-      if (!ok) {
+      if (!result.ok) {
         const next = attemptsRef.current + 1;
         attemptsRef.current = next;
         setAttempts(next);
         setPin('');
-        if (next >= MAX_ATTEMPTS) {
+
+        if (result.locked || next >= MAX_ATTEMPTS) {
           fullLogout();
           router.replace('/login');
           return;
         }
-        setError(`ভুল পিন। আর ${MAX_ATTEMPTS - next} বার চেষ্টা করতে পারবেন।`);
+
+        setError(
+          result.message ||
+            `ভুল পিন। আর ${MAX_ATTEMPTS - next} বার চেষ্টা করতে পারবেন।`,
+        );
         setLoading(false);
         busyRef.current = false;
         inputRef.current?.focus();
@@ -220,7 +260,6 @@ export function AppLock({ children }: { children: React.ReactNode }) {
       setUnlocking(true);
       const rt = getRefreshToken();
       if (!rt) {
-        console.warn('[unlock] no refresh token — logging out');
         fullLogout();
         router.replace('/login');
         return;
@@ -236,17 +275,16 @@ export function AppLock({ children }: { children: React.ReactNode }) {
         const accessToken = data.accessToken || data.access_token;
         const newRefresh = data.refreshToken || data.refresh_token;
 
-        if (!accessToken) {
-          console.error('[unlock] refresh missing accessToken:', res.data);
-          throw new Error('Access token missing');
-        }
+        if (!accessToken) throw new Error('Access token missing');
 
         setToken(accessToken);
         if (newRefresh) setRefreshToken(newRefresh);
 
         setPinToken('ok', Date.now() + PIN_SESSION_MS);
+        unlockGraceRef.current = Date.now() + 1500;
         markRateModalPending();
 
+        lockedRef.current = false;
         setPin('');
         attemptsRef.current = 0;
         setAttempts(0);
@@ -255,17 +293,8 @@ export function AppLock({ children }: { children: React.ReactNode }) {
         setLoading(false);
         busyRef.current = false;
         if (shouldShowWelcome()) setShowWelcome(true);
-      } catch (err: unknown) {
-        const e = err as {
-          response?: { status?: number; data?: unknown };
-          message?: string;
-        };
-        console.error(
-          '[unlock] refresh failed:',
-          e?.response?.status,
-          e?.response?.data,
-          e?.message
-        );
+      } catch (err) {
+        console.error('[unlock] refresh failed:', err);
         setUnlocking(false);
         setLoading(false);
         setPin('');
@@ -274,7 +303,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
         router.replace('/login');
       }
     },
-    [router]
+    [router],
   );
 
   /* ---------------- Input ---------------- */
@@ -293,98 +322,117 @@ export function AppLock({ children }: { children: React.ReactNode }) {
   if (!splashDone || !sessionChecked) {
     return (
       <div>
-       <Loading />
+        <Loading />
       </div>
     );
   }
 
-  /* ---------------- Lock screen ---------------- */
+  /* ---------------- Lock screen (Banking Style) ---------------- */
   if (locked && !isPublic) {
     return (
       <div
-        className="fixed inset-0 z-[9997] min-h-[100dvh] overflow-y-auto bg-white flex flex-col"
+        className="fixed inset-0 z-[9997] min-h-[100dvh] overflow-y-auto bg-slate-50 flex flex-col font-sans"
         onClick={() => inputRef.current?.focus()}
       >
-        <div className="flex-1 w-full max-w-md mx-auto px-6 pt-12 flex flex-col">
-          <div className="w-full border border-[#0F766E] rounded-2xl p-4 flex items-center justify-between mb-16">
-            <div>
-              <h2 className="text-[#0F766E] text-[18px] font-extrabold uppercase truncate max-w-[200px]">
-                {userName}
-              </h2>
-              <p className="text-[#0F766E] text-[14px] font-bold mt-1 tracking-wide">
-                {userPhone ? userPhone.replace(/^\+?880/, '0') : '01XXXXXXXXX'}
-              </p>
+        {/* Top Bank Bar */}
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-900 via-blue-700 to-blue-900" />
+
+        <div className="flex-1 w-full max-w-[400px] mx-auto px-4 pt-16 pb-10 flex flex-col justify-center">
+          
+          {/* Brand Header */}
+          <div className="text-center mb-8">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-white border-2 border-blue-900 flex items-center justify-center shadow-sm mb-4">
+              <Lock className="w-6 h-6 text-blue-900" strokeWidth={2.2} />
             </div>
-            <div className="w-14 h-14 rounded-full border-2 border-[#6B21A8] flex items-center justify-center bg-white">
-              <span className="text-[#6B21A8] font-black text-[10px]">
-                QuickPay
-              </span>
-            </div>
+            <h1 className="text-[22px] font-black text-slate-900 tracking-tight">
+              Secure Login
+            </h1>
+            <p className="text-[13px] font-semibold text-slate-500 mt-1">
+              আপনার পিন দিয়ে অ্যাকাউন্ট আনলক করুন
+            </p>
           </div>
 
-          <p className="text-[16px] font-bold text-slate-800 text-center mb-10">
-            পিন দিয়ে লগইন করুন।
-          </p>
-
-          <div className="relative flex justify-center gap-3 mb-8">
-            <input
-              ref={inputRef}
-              type="tel"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="off"
-              value={pin}
-              onChange={handleInputChange}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-text z-20"
-              autoFocus
-              disabled={loading || unlocking}
-            />
-
-            {[0, 1, 2, 3].map((i) => {
-              const isFilled = pin.length > i;
-              const isActive = pin.length === i;
-              const hasError = !!error;
-              return (
-                <div
-                  key={i}
-                  className={`w-16 h-16 rounded-xl border-2 flex items-center justify-center text-3xl font-bold transition-all duration-200 z-10 ${
-                    hasError
-                      ? 'border-rose-500 bg-rose-50'
-                      : isFilled || isActive
-                      ? 'border-[#0F766E]'
-                      : 'border-slate-300'
-                  } ${
-                    isActive && !hasError ? 'ring-4 ring-[#0F766E]/20' : ''
-                  }`}
-                >
-                  {isFilled ? (
-                    <span className="text-slate-800 tracking-tighter">•</span>
-                  ) : isActive ? (
-                    <div className="w-[2px] h-8 bg-[#0F766E] animate-pulse" />
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="min-h-[60px]">
-            {error && (
-              <p className="text-center text-[14px] font-bold text-rose-600">
-                {error}
-              </p>
-            )}
-            {(loading || unlocking) && (
-              <div className="flex items-center justify-center gap-2 mt-2">
-                <Loader2 className="w-5 h-5 animate-spin text-[#0F766E]" />
-                <span className="text-[13px] font-bold text-[#0F766E]">
-                  {unlocking ? 'আনলক করা হচ্ছে...' : 'পিন যাচাই করা হচ্ছে...'}
-                </span>
+          {/* Lock Card */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6">
+            
+            {/* User Info Row */}
+            <div className="w-full border border-slate-100 rounded-lg p-3 flex items-center justify-between mb-8 bg-slate-50">
+              <div className="min-w-0 pr-2">
+                <h2 className="text-slate-800 text-[14px] font-bold uppercase truncate max-w-[180px]">
+                  {userName}
+                </h2>
+                <p className="text-slate-500 text-[12px] font-semibold mt-0.5 tracking-wide">
+                  {userPhone ? userPhone.replace(/^\+?880/, '0') : '01XXXXXXXXX'}
+                </p>
               </div>
-            )}
+              <div className="w-10 h-10 rounded-full bg-blue-900 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+            </div>
+
+            {/* PIN Boxes */}
+            <div className="relative flex justify-center gap-3 mb-6">
+              <input
+                ref={inputRef}
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                value={pin}
+                onChange={handleInputChange}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-text z-20"
+                autoFocus
+                disabled={loading || unlocking}
+              />
+
+              {[0, 1, 2, 3].map((i) => {
+                const isFilled = pin.length > i;
+                const isActive = pin.length === i;
+                const hasError = !!error;
+                return (
+                  <div
+                    key={i}
+                    className={`w-14 h-16 rounded-lg border-2 flex items-center justify-center text-3xl font-bold transition-all duration-200 z-10 ${
+                      hasError
+                        ? 'border-rose-500 bg-rose-50'
+                        : isFilled || isActive
+                        ? 'border-blue-900'
+                        : 'border-slate-300'
+                    } ${
+                      isActive && !hasError ? 'ring-2 ring-blue-900/20' : ''
+                    }`}
+                  >
+                    {isFilled ? (
+                      <span className="text-slate-800 tracking-tighter">•</span>
+                    ) : isActive ? (
+                      <div className="w-[2px] h-6 bg-blue-900 animate-pulse" />
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Status / Error */}
+            <div className="min-h-[40px] flex flex-col items-center justify-center">
+              {error && (
+                <p className="text-center text-[12px] font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-md">
+                  {error}
+                </p>
+              )}
+              {(loading || unlocking) && (
+                <div className="flex items-center justify-center gap-2 mt-1">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-900" />
+                  <span className="text-[12px] font-bold text-blue-900">
+                    {unlocking ? 'আনলক করা হচ্ছে...' : 'যাচাই করা হচ্ছে...'}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
+          {/* Forgot PIN */}
           <div className="text-center mt-6">
-            <p className="text-[15px] font-semibold text-slate-600">
+            <p className="text-[12px] font-semibold text-slate-500">
               পিন ভুলে গিয়েছেন?{' '}
               <button
                 onClick={(e) => {
@@ -392,11 +440,18 @@ export function AppLock({ children }: { children: React.ReactNode }) {
                   fullLogout();
                   router.replace('/login');
                 }}
-                className="text-[#0F766E] font-bold hover:underline"
+                className="text-blue-900 font-bold hover:underline"
               >
-                Click Now
+                পুনরায় লগইন করুন
               </button>
             </p>
+          </div>
+
+          {/* Footer Security Badge */}
+          <div className="mt-8 text-center">
+            <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold text-slate-500 bg-white w-fit mx-auto px-3 py-1 rounded-full border border-slate-200 shadow-sm tracking-wide">
+              <Lock className="w-3 h-3 text-green-600" /> 256-BIT SSL SECURED
+            </div>
           </div>
         </div>
       </div>
@@ -406,30 +461,31 @@ export function AppLock({ children }: { children: React.ReactNode }) {
   /* ---------------- Welcome ---------------- */
   if (showWelcome) {
     return (
-      <div className="fixed inset-0 z-[9998] min-h-[100dvh] bg-white flex flex-col items-center justify-center px-5">
+      <div className="fixed inset-0 z-[9998] min-h-[100dvh] bg-slate-50 flex flex-col items-center justify-center px-5 font-sans">
         <div className="relative z-10 w-full max-w-[400px] flex flex-col items-center text-center">
+          
           <div
-            className="w-[100px] h-[100px] rounded-[30px] bg-slate-50 border border-slate-100 flex items-center justify-center shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] mb-8"
+            className="w-20 h-20 rounded-2xl bg-white border-2 border-blue-900 flex items-center justify-center shadow-sm mb-6"
             style={{
               animation: 'welcomePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
             }}
           >
             <ShieldCheck
-              className="w-12 h-12 text-[#0F766E]"
-              strokeWidth={1.7}
+              className="w-10 h-10 text-blue-900"
+              strokeWidth={2.2}
             />
           </div>
-          <div className="w-full bg-white rounded-[30px] p-7 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] border border-slate-100">
-            <h1 className="text-[27px] font-black text-slate-900 tracking-tight">
+
+          <div className="w-full bg-white rounded-xl border border-slate-200 p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <h1 className="text-[20px] font-black text-slate-900 tracking-tight">
               Welcome Back!
             </h1>
-            <p className="text-[13px] text-slate-500 mt-3 leading-relaxed font-medium">
-              Your secure wallet is ready. Enjoy a simple and secure banking
-              experience.
+            <p className="text-[13px] text-slate-500 mt-2 leading-relaxed font-semibold">
+              আপনার অ্যাকাউন্টে সফলভাবে লগইন হয়েছে। ব্যাংকিং সেবা ব্যবহার করতে প্রস্তুত।
             </p>
-            <div className="mt-8 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="mt-6 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#0F766E]"
+                className="h-full rounded-full bg-blue-900"
                 style={{
                   animation: `progressFill ${WELCOME_MS}ms ease-in-out forwards`,
                 }}

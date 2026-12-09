@@ -1,23 +1,10 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import {
-  ArrowLeft,
-  Phone,
-  Banknote,
-  CheckCircle2,
-  Loader2,
-  User,
-  Hash,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  AlertCircle,
-  Wallet,
-  Clock,
-  ArrowUpRight,
+  ArrowLeft, Phone, Banknote, CheckCircle2, Loader2,
+  User, Hash, Lock, ShieldCheck, TrendingUp, 
+  AlertCircle, Clock, ArrowUpRight, Check
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -35,95 +22,26 @@ interface Props {
   contacts?: any[];
 }
 
+// ✅ International Banking Theme
+const NAVY_BLUE = '#0F172A'; // Slate 900
+const NAVY_BLUE_LIGHT = '#1E293B'; // Slate 800
+
 const PROVIDER_THEMES: Record<string, {
-  gradient: string;
-  solid: string;
-  text: string;
-  light: string;
-  ring: string;
   name: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = {
-  bKash: {
-    gradient: 'from-pink-600 to-rose-500',
-    solid: 'bg-pink-600',
-    text: 'text-pink-700',
-    light: 'bg-pink-50',
-    ring: 'focus-visible:ring-pink-500/20 focus-visible:border-pink-500',
-    name: 'bKash',
-    Icon: Bkash,
-  },
-  Nagad: {
-    gradient: 'from-orange-600 to-amber-500',
-    solid: 'bg-orange-600',
-    text: 'text-orange-700',
-    light: 'bg-orange-50',
-    ring: 'focus-visible:ring-orange-500/20 focus-visible:border-orange-500',
-    name: 'Nagad',
-    Icon: Nagad,
-  },
-  Rocket: {
-    gradient: 'from-purple-600 to-violet-500',
-    solid: 'bg-purple-600',
-    text: 'text-purple-700',
-    light: 'bg-purple-50',
-    ring: 'focus-visible:ring-purple-500/20 focus-visible:border-purple-500',
-    name: 'Rocket',
-    Icon: Rocket,
-  },
-  Upay: {
-    gradient: 'from-sky-600 to-cyan-500',
-    solid: 'bg-sky-600',
-    text: 'text-sky-700',
-    light: 'bg-sky-50',
-    ring: 'focus-visible:ring-sky-500/20 focus-visible:border-sky-500',
-    name: 'Upay',
-    Icon: Upay,
-  },
-  MCash: {
-    gradient: 'from-amber-600 to-yellow-500',
-    solid: 'bg-amber-600',
-    text: 'text-amber-700',
-    light: 'bg-amber-50',
-    ring: 'focus-visible:ring-amber-500/20 focus-visible:border-amber-500',
-    name: 'MCash',
-    Icon: MCashIcon,
-  },
-  SureCash: {
-    gradient: 'from-emerald-600 to-green-500',
-    solid: 'bg-emerald-600',
-    text: 'text-emerald-700',
-    light: 'bg-emerald-50',
-    ring: 'focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500',
-    name: 'SureCash',
-    Icon: SureCashIcon,
-  },
-  Tap: {
-    gradient: 'from-teal-600 to-cyan-500',
-    solid: 'bg-teal-600',
-    text: 'text-teal-700',
-    light: 'bg-teal-50',
-    ring: 'focus-visible:ring-teal-500/20 focus-visible:border-teal-500',
-    name: 'Tap',
-    Icon: Tap,
-  },
-  Self: {
-    gradient: 'from-slate-700 to-slate-500',
-    solid: 'bg-slate-700',
-    text: 'text-slate-800',
-    light: 'bg-slate-100',
-    ring: 'focus-visible:ring-slate-500/20 focus-visible:border-slate-500',
-    name: 'Self',
-    Icon: SelfAccountIcon,
-  },
+  bKash: { name: 'bKash', Icon: Bkash },
+  Nagad: { name: 'Nagad', Icon: Nagad },
+  Rocket: { name: 'Rocket', Icon: Rocket },
+  Upay: { name: 'Upay', Icon: Upay },
+  MCash: { name: 'MCash', Icon: MCashIcon },
+  SureCash: { name: 'SureCash', Icon: SureCashIcon },
+  Tap: { name: 'Tap', Icon: Tap },
+  Self: { name: 'Self', Icon: SelfAccountIcon },
 };
 
 export function MobileBankingModal({
-  isOpen,
-  onClose,
-  onSuccess,
-  providerName,
-  contacts = [],
+  isOpen, onClose, onSuccess, providerName, contacts = [],
 }: Props) {
   const [step, setStep] = useState<'form' | 'success'>('form');
   const [actionType, setActionType] = useState<'SEND' | 'CASH_OUT'>('SEND');
@@ -159,24 +77,12 @@ export function MobileBankingModal({
     e.preventDefault();
     setError('');
 
-    if (!customerName.trim() || !accountNo) {
-      return setError('Please fill all required fields');
-    }
-
-    if (!amount || Number(amount) <= 0) {
-      return setError('Please enter a valid amount');
-    }
-
-    if (pin.length !== 4) {
-      return setError('PIN must be exactly 4 digits');
-    }
-
-    if (accountNo.length !== 11) {
-      return setError('Account number must be 11 digits');
-    }
+    if (!customerName.trim() || !accountNo) return setError('Please fill all required fields');
+    if (!amount || Number(amount) <= 0) return setError('Please enter a valid amount');
+    if (pin.length !== 4) return setError('PIN must be exactly 4 digits');
+    if (accountNo.length !== 11) return setError('Account number must be 11 digits');
 
     setLoading(true);
-
     try {
       const res = await api.post('/transactions/request', {
         type: 'MOBILE_BANKING',
@@ -191,138 +97,101 @@ export function MobileBankingModal({
         },
       });
 
-      setTxnRef(
-        res.data?.data?.transactionId || `TXN${Date.now()}`
-      );
-
+      setTxnRef(res.data?.data?.transactionId || `TXN${Date.now()}`);
       setStep('success');
     } catch (err) {
-      setError(getErrMsg(err));
+      setError(getErrMsg(err) || 'Transaction failed');
     } finally {
       setLoading(false);
     }
   };
 
-  const primaryButtonClass = `w-full h-14 bg-gradient-to-r ${theme.gradient} text-white font-extrabold text-base rounded-2xl shadow-none active:scale-[0.98] transition-all`;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      <div className="relative bg-white sm:rounded-3xl rounded-t-3xl w-full max-w-md h-[95vh] sm:h-auto sm:max-h-[92vh] flex flex-col shadow-xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm sm:p-4 font-sans animate-in fade-in">
+      
+      <div className="relative bg-[#F8FAFC] sm:rounded-[24px] rounded-t-[24px] w-full max-w-md h-[92vh] sm:h-auto sm:max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-200">
 
         {/* ================= FORM ================= */}
         {step === 'form' && (
           <>
-            {/* Header */}
-            <div className="bg-white px-5 pt-5 pb-5 border-b border-slate-200">
-
-              <div className="flex items-center justify-between mb-5">
+            {/* CLEAN HEADER */}
+            <div className="bg-white px-5 pt-6 pb-6 border-b border-slate-200 shrink-0">
+              <div className="flex items-center justify-between mb-6">
                 <button
                   onClick={onClose}
-                  className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-black active:scale-95 transition"
+                  className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition-all"
                 >
-                  <ArrowLeft className="w-5 h-5" />
+                  <ArrowLeft className="w-5 h-5" strokeWidth={2.2} />
                 </button>
 
-                <div className="flex items-center gap-2">
-                  <div className={`w-10 h-10 rounded-xl ${theme.light} p-1.5 flex items-center justify-center`}>
-                    <ProviderIcon className="w-full h-full" />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-extrabold text-black">
-                      {theme.name}
-                    </p>
-                    <p className="text-[10px] text-slate-600 font-medium">
-                      Mobile Banking
-                    </p>
-                  </div>
+                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 rounded-full border border-emerald-100">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Secure Transfer</span>
                 </div>
-
-                <div className="w-10" />
               </div>
 
-              <div className="flex items-center gap-2 mb-1">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
-                  Secure Transaction
-                </span>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 p-2 flex items-center justify-center shadow-sm">
+                  <ProviderIcon className="w-full h-full" />
+                </div>
+                <div>
+                  <h1 className="text-[22px] font-bold text-slate-900 tracking-tight">
+                    {theme.name} Transfer
+                  </h1>
+                  <p className="text-[13px] text-slate-500 font-medium mt-0.5">
+                    Send money securely to any account.
+                  </p>
+                </div>
               </div>
-
-              <h1 className="text-2xl font-extrabold text-black">
-                {actionType === 'SEND' ? 'Send Money' : 'Cash Out'}
-              </h1>
-
-              <p className="text-xs text-slate-700 mt-1">
-                Transfer using your {theme.name} account.
-              </p>
             </div>
 
-            {/* Form Content */}
-            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-8 bg-white">
-
-              {/* Action Selector */}
+            {/* FORM CONTENT */}
+            <div className="flex-1 overflow-y-auto px-5 pt-6 pb-8">
+              
+              {/* Action Selector (Minimal) */}
               <div className="mb-6">
-                <p className="text-xs font-extrabold text-black mb-3">
-                  Select Transaction Type
-                </p>
-
-                <div className="grid grid-cols-2 gap-3">
-
+                <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
                   <button
                     type="button"
                     onClick={() => setActionType('SEND')}
-                    className={`flex items-center justify-center gap-2 py-4 rounded-2xl border-2 transition-all ${actionType === 'SEND'
-                        ? `${theme.light} border-current ${theme.text}`
-                        : 'bg-white border-slate-200 text-black'
-                      }`}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg transition-all font-semibold text-[13px] ${
+                      actionType === 'SEND'
+                        ? `bg-white text-slate-900 shadow-sm border border-slate-200/50`
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
                   >
                     <Phone className="w-4 h-4" />
-                    <span className="text-xs font-extrabold">
-                      Send Money
-                    </span>
+                    Send Money
                   </button>
-
                   <button
                     type="button"
                     onClick={() => setActionType('CASH_OUT')}
-                    className={`flex items-center justify-center gap-2 py-4 rounded-2xl border-2 transition-all ${actionType === 'CASH_OUT'
-                        ? `${theme.light} border-current ${theme.text}`
-                        : 'bg-white border-slate-200 text-black'
-                      }`}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg transition-all font-semibold text-[13px] ${
+                      actionType === 'CASH_OUT'
+                        ? `bg-white text-slate-900 shadow-sm border border-slate-200/50`
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
                   >
                     <Banknote className="w-4 h-4" />
-                    <span className="text-xs font-extrabold">
-                      Cash Out
-                    </span>
+                    Cash Out
                   </button>
-
                 </div>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
-
+                
                 {/* Customer Name */}
                 <div>
-                  <label className="text-xs font-extrabold text-black mb-2 block">
-                    Customer Name
-                    <span className="text-red-600 ml-1">*</span>
+                  <label className="text-[12px] font-semibold text-slate-600 mb-1.5 block">
+                    Receiver Name
                   </label>
-
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
-
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input
-                      placeholder="Enter customer name"
+                      placeholder="Enter receiver name"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      className={`h-14 pl-12 pr-4 bg-white text-black placeholder:text-slate-400 border border-slate-300 rounded-2xl text-sm font-bold ${theme.ring}`}
+                      className="h-12 pl-11 pr-4 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-[14px] font-semibold focus-visible:ring-4 focus-visible:ring-slate-900/5 focus-visible:border-slate-900 transition-all"
                       required
                     />
                   </div>
@@ -330,45 +199,37 @@ export function MobileBankingModal({
 
                 {/* Account Number */}
                 <div>
-                  <label className="text-xs font-extrabold text-black mb-2 block">
+                  <label className="text-[12px] font-semibold text-slate-600 mb-1.5 block">
                     {theme.name} Account Number
-                    <span className="text-red-600 ml-1">*</span>
                   </label>
-
                   <div className="relative">
-                    <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
-
+                    <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input
                       type="tel"
                       inputMode="numeric"
                       placeholder="01XXXXXXXXX"
                       value={accountNo}
-                      onChange={(e) =>
-                        setAccountNo(e.target.value.replace(/\D/g, ''))
-                      }
-                      className={`h-14 pl-12 pr-4 bg-white text-black placeholder:text-slate-400 border border-slate-300 rounded-2xl text-sm font-bold ${theme.ring}`}
+                      onChange={(e) => setAccountNo(e.target.value.replace(/\D/g, ''))}
+                      className="h-12 pl-11 pr-4 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-[14px] font-semibold focus-visible:ring-4 focus-visible:ring-slate-900/5 focus-visible:border-slate-900 transition-all"
                       required
                       maxLength={11}
                     />
                   </div>
-
-                  <p className="text-[10px] text-slate-600 mt-2">
-                    Enter the 11-digit mobile banking number.
-                  </p>
                 </div>
 
                 {/* Amount */}
                 <div>
-                  <label className="text-xs font-extrabold text-black mb-2 block">
-                    Transaction Amount
-                    <span className="text-red-600 ml-1">*</span>
-                  </label>
-
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[12px] font-semibold text-slate-600">
+                      Amount
+                    </label>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      Fee: ৳0.00
+                    </div>
+                  </div>
                   <div className="relative">
-                    <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-extrabold ${theme.text}`}>
-                      ৳
-                    </span>
-
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-[18px] font-semibold">৳</span>
                     <Input
                       type="number"
                       min="1"
@@ -376,89 +237,57 @@ export function MobileBankingModal({
                       placeholder="0.00"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className={`h-[68px] pl-12 pr-4 bg-white text-black placeholder:text-slate-400 border-2 border-slate-200 rounded-2xl text-2xl font-extrabold ${theme.ring}`}
+                      className="h-14 pl-10 pr-4 bg-white text-slate-900 placeholder:text-slate-300 border border-slate-300 rounded-xl text-[20px] font-bold focus-visible:ring-4 focus-visible:ring-slate-900/5 focus-visible:border-slate-900 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       required
                     />
-                  </div>
-
-                  <div className="flex items-center justify-between mt-3 px-1">
-                    <div className="flex items-center gap-1.5 text-xs text-black">
-                      <TrendingUp className="w-4 h-4 text-emerald-600" />
-                      <span>Transfer Fee</span>
-                    </div>
-
-                    <span className="text-xs font-extrabold text-emerald-700">
-                      ৳0.00
-                    </span>
                   </div>
                 </div>
 
                 {/* PIN */}
                 <div>
-                  <label className="text-xs font-extrabold text-black mb-2 block">
-                    Security PIN
-                    <span className="text-red-600 ml-1">*</span>
+                  <label className="text-[12px] font-semibold text-slate-600 mb-1.5 block">
+                    Transaction PIN
                   </label>
-
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
-
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input
                       type="password"
                       inputMode="numeric"
                       maxLength={4}
                       placeholder="••••"
                       value={pin}
-                      onChange={(e) =>
-                        setPin(e.target.value.replace(/\D/g, ''))
-                      }
-                      className={`h-14 pl-12 pr-4 bg-white text-black placeholder:text-slate-400 border border-slate-300 rounded-2xl text-xl text-center tracking-[0.6em] font-extrabold ${theme.ring}`}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                      className="h-12 pl-11 pr-4 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl text-[18px] tracking-[0.5em] font-bold focus-visible:ring-4 focus-visible:ring-slate-900/5 focus-visible:border-slate-900 transition-all"
                       required
                     />
                   </div>
-
-                  <p className="text-[10px] text-slate-600 mt-2">
-                    Enter your 4-digit QuickPAY BD transaction PIN.
-                  </p>
                 </div>
 
-                {/* Error */}
                 {error && (
-                  <div className="flex items-start gap-2 bg-red-50 text-red-800 p-3 rounded-2xl text-xs font-bold border border-red-200">
+                  <div className="flex items-start gap-2 bg-rose-50 text-rose-700 p-3 rounded-xl text-[12px] font-semibold border border-rose-100">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 {/* Submit */}
-                <div className="pt-1">
+                <div className="pt-2">
                   <Button
                     type="submit"
-                    className={primaryButtonClass}
                     disabled={loading}
+                    className="w-full h-12 text-white font-bold text-[15px] rounded-xl transition-all active:scale-[0.98] disabled:opacity-60 shadow-lg shadow-slate-900/20"
+                    style={{ background: `linear-gradient(135deg, ${NAVY_BLUE} 0%, ${NAVY_BLUE_LIGHT} 100%)` }}
                   >
                     {loading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Processing...
-                      </span>
+                      <span className="flex items-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Processing...</span>
                     ) : (
                       <span className="flex items-center gap-2">
                         <ArrowUpRight className="w-5 h-5" />
-                        Confirm {actionType === 'SEND' ? 'Transfer' : 'Cash Out'}
+                        Confirm Transfer
                       </span>
                     )}
                   </Button>
                 </div>
-
-                {/* Security Notice */}
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span className="text-[10px] font-semibold text-black">
-                    Secure transaction protection
-                  </span>
-                </div>
-
               </form>
             </div>
           </>
@@ -466,164 +295,79 @@ export function MobileBankingModal({
 
         {/* ================= SUCCESS ================= */}
         {step === 'success' && (
-          <div className="flex-1 flex flex-col bg-white overflow-hidden">
-
-            {/* Success Header */}
-            <div className="bg-white border-b border-slate-200 px-5 pt-7 pb-10">
-              <div className="flex justify-center">
-                <div className={`w-14 h-14 rounded-2xl ${theme.light} p-2 flex items-center justify-center`}>
-                  <ProviderIcon className="w-full h-full" />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-5 -mt-7 pb-6">
-
+          <div className="flex-1 flex flex-col bg-white overflow-hidden animate-in fade-in">
+            
+            <div className="flex-1 overflow-y-auto px-5 pt-10 pb-6 flex flex-col items-center">
+              
               {/* Success Icon */}
-              <div className="flex justify-center mb-4">
-                <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center border-4 border-white shadow-sm">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-600" />
-                </div>
+              <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-5 border-[6px] border-white shadow-[0_0_20px_rgba(16,185,129,0.15)] relative">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600" strokeWidth={2.2} />
+                <div className="absolute inset-0 rounded-full border border-emerald-100 animate-ping opacity-20" />
               </div>
 
-              {/* Success Message */}
-              <div className="text-center mb-6">
-                <h2 className="text-2xl font-extrabold text-black mb-2">
-                  {actionType === 'SEND'
-                    ? 'Amount Deducted!'
-                    : 'Cash Out Requested!'}
-                </h2>
+              <h2 className="text-[22px] font-bold text-slate-900 mb-2 text-center">
+                Transfer Successful
+              </h2>
+              <p className="text-[13px] text-slate-500 font-medium text-center leading-relaxed mb-8 px-4">
+                Your transaction of <strong className="text-slate-800">৳{Number(amount).toLocaleString()}</strong> to {customerName} is being processed.
+              </p>
 
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  Amount has been deducted. Please wait a few minutes.
-                </p>
-              </div>
-
-              {/* Amount Card */}
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 mb-4 text-center">
-                <p className="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider mb-2">
-                  Transaction Amount
-                </p>
-
-                <p className={`text-4xl font-extrabold ${theme.text} mb-2`}>
-                  ৳{Number(amount).toLocaleString()}
-                </p>
-
-                <p className="text-xs font-semibold text-black">
-                  To {customerName}
-                </p>
-
-                <div className={`mt-4 inline-flex items-center gap-2 ${theme.light} px-4 py-2 rounded-full`}>
-                  <Clock className={`w-3.5 h-3.5 ${theme.text}`} />
-                  <span className={`text-[10px] font-extrabold ${theme.text}`}>
-                    Awaiting For Few Minit
-                  </span>
-                </div>
-              </div>
-
-              {/* Transaction Details */}
-              <div className="bg-white rounded-3xl p-5 border border-slate-200 mb-5">
-
-                <h3 className="text-xs font-extrabold text-black uppercase tracking-wider mb-4">
-                  Transaction Details
-                </h3>
-
-                <div className="space-y-3 text-sm">
-
-                  <DetailRow
-                    label="Account"
-                    value={accountNo}
-                  />
-
-                  <div className="h-px bg-slate-200" />
-
-                  <div className="flex justify-between items-center gap-3">
-                    <span className="text-xs font-semibold text-slate-700">
-                      Provider
-                    </span>
-
-                    <span className="font-extrabold text-black text-xs flex items-center gap-2">
-                      <span className={`w-6 h-6 rounded-md ${theme.light} p-1 flex items-center justify-center`}>
+              {/* Receipt Box */}
+              <div className="w-full bg-slate-50 rounded-2xl border border-slate-200 p-5 mb-6">
+                <div className="space-y-4">
+                  
+                  <div className="flex justify-between items-center">
+                    <span className="text-[12px] text-slate-500 font-semibold">Provider</span>
+                    <span className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded bg-white border border-slate-200 p-0.5 flex items-center justify-center">
                         <ProviderIcon className="w-full h-full" />
                       </span>
                       {theme.name}
                     </span>
                   </div>
 
-                  <div className="h-px bg-slate-200" />
+                  <div className="h-px bg-slate-200/60 w-full" />
 
-                  <DetailRow
-                    label="Transaction Type"
-                    value={actionType === 'SEND' ? 'Send Money' : 'Cash Out'}
-                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-[12px] text-slate-500 font-semibold">Account Number</span>
+                    <span className="font-bold text-slate-800 text-[13px] font-mono">{accountNo}</span>
+                  </div>
 
-                  <div className="h-px bg-slate-200" />
+                  <div className="h-px bg-slate-200/60 w-full" />
 
-                  <DetailRow
-                    label="Transfer Fee"
-                    value="৳0.00"
-                    valueClass="text-emerald-700"
-                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-[12px] text-slate-500 font-semibold">Transaction Type</span>
+                    <span className="font-bold text-slate-800 text-[13px]">{actionType === 'SEND' ? 'Send Money' : 'Cash Out'}</span>
+                  </div>
 
                   {txnRef && (
                     <>
-                      <div className="h-px bg-slate-200" />
-
-                      <DetailRow
-                        label="Transaction ID"
-                        value={txnRef}
-                        mono
-                      />
+                      <div className="h-px bg-slate-200/60 w-full" />
+                      <div className="flex justify-between items-center">
+                        <span className="text-[12px] text-slate-500 font-semibold">Reference ID</span>
+                        <span className="font-bold text-slate-600 text-[11px] bg-white px-2 py-0.5 rounded border border-slate-200">{txnRef}</span>
+                      </div>
                     </>
                   )}
                 </div>
               </div>
 
-              {/* Done */}
-              <Button
-                onClick={() => {
-                  onSuccess();
-                  onClose();
-                }}
-                className="w-full h-14 bg-slate-900 hover:bg-black text-white font-extrabold text-base rounded-2xl shadow-none active:scale-[0.98]"
-              >
-                Done
-                <CheckCircle2 className="w-5 h-5 ml-2" />
-              </Button>
+              <div className="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-600 px-3 py-2.5 rounded-xl border border-slate-200 mb-8">
+                <Clock className="w-4 h-4" />
+                <span className="text-[11px] font-semibold">Awaiting confirmation from {theme.name}</span>
+              </div>
 
+              <Button
+                onClick={() => { onSuccess(); onClose(); }}
+                className="w-full h-12 text-white font-bold text-[15px] rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-slate-900/20 mt-auto"
+                style={{ background: `linear-gradient(135deg, ${NAVY_BLUE} 0%, ${NAVY_BLUE_LIGHT} 100%)` }}
+              >
+                Back to Home
+              </Button>
             </div>
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/* ================= REUSABLE DETAIL ROW ================= */
-
-function DetailRow({
-  label,
-  value,
-  mono,
-  valueClass = 'text-black',
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-  valueClass?: string;
-}) {
-  return (
-    <div className="flex justify-between items-center gap-3">
-      <span className="text-xs font-semibold text-slate-700 shrink-0">
-        {label}
-      </span>
-
-      <span
-        className={`text-xs font-extrabold text-right break-all ${valueClass} ${mono ? 'font-mono text-[10px]' : ''
-          }`}
-      >
-        {value}
-      </span>
     </div>
   );
 }

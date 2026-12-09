@@ -1,15 +1,18 @@
 'use client';
+
 import { useState, useEffect } from 'react';
 import {
   ArrowLeft, Phone, CheckCircle2, Loader2, Smartphone,
-  Signal, Zap, Package, ChevronRight, User, Hash,
+  Signal, Package, ChevronRight, User, Hash, ShieldCheck,
+  Wifi, PhoneCall, Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, getErrMsg } from '@/components/lib/api';
 
-const BKASH_PINK = '#E2136E';
-const BKASH_RED = '#C80230';
+// ব্যাংকিং থিম কালার (Navy Blue)
+const BANK_BLUE = '#1E3A8A'; 
+const BANK_BLUE_DARK = '#172554'; 
 
 interface Props {
   isOpen: boolean;
@@ -19,85 +22,130 @@ interface Props {
 }
 
 const OPERATORS = [
-  { id: 'gp', name: 'GP', fullName: 'Grameenphone', primaryColor: '#00A5E5', secondaryColor: '#0071BC', ringColor: 'ring-[#00A5E5]' },
-  { id: 'robi', name: 'Robi', fullName: 'Robi Axiata', primaryColor: '#E60013', secondaryColor: '#B80010', ringColor: 'ring-[#E60013]' },
-  { id: 'airtel', name: 'Airtel', fullName: 'Airtel Bangladesh', primaryColor: '#E40000', secondaryColor: '#B00000', ringColor: 'ring-[#E40000]' },
-  { id: 'bl', name: 'Banglalink', fullName: 'Banglalink Digital', primaryColor: '#F58220', secondaryColor: '#D96908', ringColor: 'ring-[#F58220]' },
-  { id: 'teletalk', name: 'Teletalk', fullName: 'Teletalk Bangladesh', primaryColor: '#00843D', secondaryColor: '#006228', ringColor: 'ring-[#00843D]' },
-  { id: 'skitto', name: 'Skitto', fullName: 'Skitto', primaryColor: '#7B2D8E', secondaryColor: '#5A1F68', ringColor: 'ring-[#7B2D8E]' },
+  { id: 'gp', name: 'GP', fullName: 'Grameenphone' },
+  { id: 'robi', name: 'Robi', fullName: 'Robi Axiata' },
+  { id: 'airtel', name: 'Airtel', fullName: 'Airtel Bangladesh' },
+  { id: 'bl', name: 'Banglalink', fullName: 'Banglalink Digital' },
+  { id: 'teletalk', name: 'Teletalk', fullName: 'Teletalk Bangladesh' },
+  { id: 'skitto', name: 'Skitto', fullName: 'Skitto' },
 ];
 
 const OPERATOR_MAP: Record<string, string> = {
-  gp: 'GRAMEENPHONE',
-  robi: 'ROBI',
-  airtel: 'AIRTEL',
-  bl: 'BANGLALINK',
-  teletalk: 'TELETALK',
-  skitto: 'SKITTO',
+  gp: 'GRAMEENPHONE', robi: 'ROBI', airtel: 'AIRTEL', bl: 'BANGLALINK', teletalk: 'TELETALK', skitto: 'SKITTO',
 };
 
-function SimIcon({ operator, className = 'w-10 h-10', showName = true }: {
+// ✅ সিমের জন্য ডেমো/ফলব্যাক প্যাকেজ
+const DEMO_PACKAGES: Record<string, any[]> = {
+  gp: [
+    { _id: 'gp1', name: '1GB Internet', validity: '1 Day', description: '4.5G Speed', amount: 29, type: 'INTERNET' },
+    { _id: 'gp2', name: '3GB Internet', validity: '3 Days', description: '4.5G Speed', amount: 48, type: 'INTERNET' },
+    { _id: 'gp3', name: '5GB Internet', validity: '7 Days', description: '4.5G Speed', amount: 98, type: 'INTERNET' },
+    { _id: 'gp4', name: '10GB Internet', validity: '30 Days', description: '4.5G Speed', amount: 198, type: 'INTERNET' },
+    { _id: 'gp5', name: '50 Minutes', validity: '3 Days', description: 'Any Local Number', amount: 38, type: 'MINUTES' },
+    { _id: 'gp6', name: '100 Minutes', validity: '7 Days', description: 'Any Local Number', amount: 78, type: 'MINUTES' },
+    { _id: 'gp7', name: '100 SMS', validity: '3 Days', description: 'Any Local Number', amount: 25, type: 'SMS' },
+  ],
+  robi: [
+    { _id: 'rb1', name: '1GB Internet', validity: '1 Day', description: '4.5G Speed', amount: 33, type: 'INTERNET' },
+    { _id: 'rb2', name: '3GB Internet', validity: '3 Days', description: '4.5G Speed', amount: 48, type: 'INTERNET' },
+    { _id: 'rb3', name: '5GB Internet', validity: '7 Days', description: '4.5G Speed', amount: 98, type: 'INTERNET' },
+    { _id: 'rb4', name: '50 Minutes', validity: '3 Days', description: 'Any Local Number', amount: 38, type: 'MINUTES' },
+    { _id: 'rb5', name: '100 SMS', validity: '7 Days', description: 'Any Local Number', amount: 25, type: 'SMS' },
+  ],
+  airtel: [
+    { _id: 'at1', name: '2GB Internet', validity: '1 Day', description: '4.5G Speed', amount: 38, type: 'INTERNET' },
+    { _id: 'at2', name: '5GB Internet', validity: '3 Days', description: '4.5G Speed', amount: 68, type: 'INTERNET' },
+    { _id: 'at3', name: '10GB Internet', validity: '7 Days', description: '4.5G Speed', amount: 128, type: 'INTERNET' },
+    { _id: 'at4', name: '60 Minutes', validity: '3 Days', description: 'Any Local Number', amount: 38, type: 'MINUTES' },
+  ],
+  bl: [
+    { _id: 'bl1', name: '1GB Internet', validity: '1 Day', description: '4.5G Speed', amount: 29, type: 'INTERNET' },
+    { _id: 'bl2', name: '2GB Internet', validity: '2 Days', description: '4.5G Speed', amount: 38, type: 'INTERNET' },
+    { _id: 'bl3', name: '5GB Internet', validity: '7 Days', description: '4.5G Speed', amount: 99, type: 'INTERNET' },
+    { _id: 'bl4', name: '100 Minutes', validity: '7 Days', description: 'Any Local Number', amount: 78, type: 'MINUTES' },
+  ],
+  teletalk: [
+    { _id: 'tt1', name: '1GB Internet', validity: '1 Day', description: '4G Speed', amount: 19, type: 'INTERNET' },
+    { _id: 'tt2', name: '3GB Internet', validity: '3 Days', description: '4G Speed', amount: 48, type: 'INTERNET' },
+    { _id: 'tt3', name: '7GB Internet', validity: '7 Days', description: '4G Speed', amount: 98, type: 'INTERNET' },
+  ],
+  skitto: [
+    { _id: 'sk1', name: '2GB Internet', validity: '1 Day', description: '4G Speed', amount: 29, type: 'INTERNET' },
+    { _id: 'sk2', name: '5GB Internet', validity: '3 Days', description: '4G Speed', amount: 59, type: 'INTERNET' },
+    { _id: 'sk3', name: '10GB Internet', validity: '7 Days', description: '4G Speed', amount: 119, type: 'INTERNET' },
+  ],
+};
+
+// ✅ আপনার দেওয়া SVG লোগোগুলো এখানে যুক্ত করা হলো
+function SimIcon({ operator, className = 'w-10 h-10' }: {
   operator: typeof OPERATORS[0];
   className?: string;
   showName?: boolean;
 }) {
   return (
-    <div className={`relative ${className} rounded-lg overflow-hidden shadow-md`}
-      style={{ background: `linear-gradient(135deg, ${operator.primaryColor} 0%, ${operator.secondaryColor} 100%)` }}>
-      <svg className="absolute top-0 right-0" width="40%" height="40%" viewBox="0 0 20 20" fill="none">
-        <path d="M20 0 L20 12 L8 0 Z" fill="rgba(0,0,0,0.15)" />
-      </svg>
-      <div className="absolute inset-0 opacity-20">
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          <rect x="20" y="30" width="15" height="40" rx="2" fill="rgba(255,255,255,0.4)" />
-          <rect x="40" y="30" width="15" height="40" rx="2" fill="rgba(255,255,255,0.4)" />
-          <rect x="60" y="30" width="15" height="40" rx="2" fill="rgba(255,255,255,0.4)" />
+    <div className={`relative flex items-center justify-center ${className}`}>
+      {operator.id === 'gp' && (
+        <svg viewBox="0 0 180 65" fill="none" className="w-full h-full object-contain">
+          <g fill="#19AAF8">
+            <path d="M23 5C7 14 7 31 23 40L34 33C25 27 25 18 34 12Z"/>
+            <path d="M35 5C51 14 51 31 35 40L24 33C33 27 33 18 24 12Z"/>
+            <path d="M29 17C17 29 20 44 29 54C38 44 41 29 29 17Z"/>
+          </g>
+          <text x="58" y="37" fill="#171717" fontSize="17" fontFamily="Arial" fontWeight="600">grameenphone</text>
         </svg>
-      </div>
-      <div className="absolute inset-0 flex items-center justify-center">
-        {showName && (
-          <span className="text-white font-black text-[10px] tracking-tight drop-shadow-lg">
-            {operator.name.slice(0, 4).toUpperCase()}
-          </span>
-        )}
-      </div>
-      <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/20 to-transparent" />
+      )}
+      {operator.id === 'teletalk' && (
+        <svg viewBox="0 0 180 65" fill="none" className="w-full h-full object-contain">
+          <text x="8" y="40" fontSize="35" fontWeight="bold" fill="#6AC537" fontFamily="Arial">teletalk</text>
+          <path d="M143 10C165 20 165 43 143 54" stroke="#6AC537" strokeWidth="6" strokeLinecap="round"/>
+          <path d="M151 18C163 26 163 37 151 45" stroke="#717476" strokeWidth="4" strokeLinecap="round"/>
+        </svg>
+      )}
+      {operator.id === 'robi' && (
+        <svg viewBox="0 0 140 65" fill="none" className="w-full h-full object-contain">
+          <path d="M48 4L76 26L54 42L31 24Z" fill="#F7941D"/>
+          <path d="M76 26L100 8L111 32L82 43Z" fill="#E5007D"/>
+          <path d="M31 24L54 42L34 58L18 40Z" fill="#F9B233"/>
+          <path d="M54 42L82 43L68 61L34 58Z" fill="#92278F"/>
+          <text x="45" y="62" fill="#D40064" fontSize="19" fontWeight="bold">robi</text>
+        </svg>
+      )}
+      {operator.id === 'airtel' && (
+        <svg viewBox="0 0 130 65" fill="none" className="w-full h-full object-contain">
+          <path d="M50 5C20 18 20 44 50 56" stroke="#E31B35" strokeWidth="9" strokeLinecap="round"/>
+          <path d="M50 5C42 21 42 40 50 56" stroke="#E31B35" strokeWidth="5" strokeLinecap="round"/>
+          <text x="62" y="40" fill="#E31B35" fontSize="25" fontWeight="bold" fontFamily="Arial">airtel</text>
+        </svg>
+      )}
+      {operator.id === 'skitto' && (
+        <svg viewBox="0 0 140 65" fill="none" className="w-full h-full object-contain">
+          <rect x="5" y="5" width="130" height="55" rx="15" fill="#FFF000"/>
+          <text x="70" y="40" textAnchor="middle" fill="#090120" fontSize="30" fontWeight="900" fontFamily="Arial">skitto</text>
+        </svg>
+      )}
+      {operator.id === 'bl' && (
+        <span className="font-bold text-orange-500 text-[10px]">Banglalink</span>
+      )}
     </div>
   );
 }
 
+function PackageIcon({ type }: { type?: string }) {
+  if (type === 'MINUTES') return <PhoneCall className="w-5 h-5 text-blue-900" />;
+  if (type === 'SMS') return <Globe className="w-5 h-5 text-blue-900" />;
+  return <Wifi className="w-5 h-5 text-blue-900" />;
+}
+
 function parseBackendError(data: any, fallback: string): string {
   if (!data) return fallback;
-  const fieldErrors = data?.errors?.fieldErrors;
-  if (fieldErrors && typeof fieldErrors === 'object') {
-    const msgs = Object.entries(fieldErrors)
-      .filter(([_, v]) => (Array.isArray(v) ? v.length > 0 : !!v))
-      .map(([field, val]: any) => {
-        const message = Array.isArray(val) ? val.join(', ') : String(val);
-        return `${field}: ${message}`;
-      })
-      .join(' | ');
-    if (msgs) return msgs;
-  }
-  const formErrors = data?.errors?.formErrors;
-  if (Array.isArray(formErrors) && formErrors.length > 0) return formErrors.join(' | ');
-  if (Array.isArray(data?.errors)) {
-    return data.errors.map((e: any) => (typeof e === 'string' ? e : e.message || JSON.stringify(e))).join(', ');
-  }
-  if (data?.errors && typeof data.errors === 'object') {
-    const msgs = Object.entries(data.errors)
-      .map(([field, val]: any) => {
-        const message = Array.isArray(val) ? val.join(', ') : String(val);
-        return `${field}: ${message}`;
-      })
-      .join(' | ');
-    if (msgs) return msgs;
+  if (data?.errors && Array.isArray(data.errors)) {
+    return data.errors.map((e: any) => e.message).join(', ');
   }
   return data?.message || fallback;
 }
 
 export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Props) {
-  const [step, setStep] = useState<'form' | 'success'>('form');
+  const [step, setStep] = useState<'packages' | 'form' | 'success'>('packages');
   const [operator, setOperator] = useState('gp');
   const [mobile, setMobile] = useState('');
   const [amount, setAmount] = useState('');
@@ -113,7 +161,7 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
 
   useEffect(() => {
     if (isOpen) {
-      setStep('form');
+      setStep('packages');
       setOperator('gp');
       setMobile('');
       setAmount('');
@@ -125,18 +173,24 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
     }
   }, [isOpen]);
 
-  // Load packages
   useEffect(() => {
     if (!isOpen || !operator) return;
     setLoadingPackages(true);
     setSelectedPackage(null);
     const backendOperator = OPERATOR_MAP[operator] || operator.toUpperCase();
+    
     api.get('/recharge/packages', { params: { operator: backendOperator } })
       .then((r) => {
         const data = r.data?.data || [];
-        setPackages(Array.isArray(data) ? data : []);
+        if (Array.isArray(data) && data.length > 0) {
+          setPackages(data);
+        } else {
+          setPackages(DEMO_PACKAGES[operator] || DEMO_PACKAGES['gp']);
+        }
       })
-      .catch(() => setPackages([]))
+      .catch(() => {
+        setPackages(DEMO_PACKAGES[operator] || DEMO_PACKAGES['gp']);
+      })
       .finally(() => setLoadingPackages(false));
   }, [isOpen, operator]);
 
@@ -146,16 +200,16 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
     setError('');
 
     if (!mobile || mobile.length !== 11 || !/^01\d{9}$/.test(mobile)) {
-      return setError('Enter a valid 11-digit mobile number starting with 01');
+      return setError('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01XXXXXXXXX)');
     }
 
     let finalAmount = 0;
     if (selectedPackage) finalAmount = Number(selectedPackage.amount) || 0;
     else if (amount) finalAmount = Number(amount) || 0;
 
-    if (finalAmount <= 0) return setError('Select a package or enter a custom amount');
-    if (finalAmount < 10) return setError('Minimum recharge amount is ৳10');
-    if (pin.length !== 4) return setError('PIN must be exactly 4 digits');
+    if (finalAmount <= 0) return setError('প্যাকেজ সিলেক্ট করুন অথবা এমাউন্ট দিন');
+    if (finalAmount < 10) return setError('সর্বনিম্ন রিচার্জ ৳১০');
+    if (pin.length !== 4) return setError('৪ ডিজিটের পিন দিন');
 
     setLoading(true);
     try {
@@ -163,20 +217,19 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
         operator: OPERATOR_MAP[operator] || operator.toUpperCase(),
         mobile: String(mobile),
         type: 'PREPAID',
-        amount: finalAmount,
+        amount: Number(finalAmount), 
         pin: String(pin),
       };
 
-      if (selectedPackage?._id) payload.packageId = String(selectedPackage._id);
-
-      console.log('▶ Recharge payload:', payload);
+      if (selectedPackage?._id && selectedPackage._id.length === 24) {
+        payload.packageId = String(selectedPackage._id);
+      }
 
       const res = await api.post('/recharge', payload);
       setLastTxn(res.data?.data || null);
       setStep('success');
     } catch (err: any) {
       const data = err?.response?.data;
-      console.error('❌ Recharge Error:', data);
       setError(parseBackendError(data, getErrMsg(err)));
     } finally {
       setLoading(false);
@@ -185,79 +238,145 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
 
   const handleFinish = () => { onSuccess(); onClose(); };
 
+  const getHeaderTitle = () => {
+    if (step === 'packages') return `${currentOperator.fullName} Packages`;
+    if (step === 'form') return 'Payment Details';
+    return 'Successful';
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in">
-      <div className="bg-slate-50 rounded-3xl w-full max-w-md h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in font-sans">
+      <div className="bg-slate-50 rounded-xl w-full max-w-md h-[92vh] flex flex-col shadow-2xl overflow-hidden relative border border-slate-200">
 
         {/* HEADER */}
-        <div className="text-white p-4 flex items-center justify-between shadow-md z-10"
-          style={{ background: `linear-gradient(135deg, ${BKASH_PINK} 0%, ${BKASH_RED} 100%)` }}>
+        <div className="text-white p-4 flex items-center justify-between shadow-sm z-10 shrink-0"
+          style={{ background: `linear-gradient(135deg, ${BANK_BLUE} 0%, ${BANK_BLUE_DARK} 100%)` }}>
           <div className="flex items-center gap-3">
-            <button onClick={step === 'success' ? handleFinish : onClose} className="active:scale-95 transition-transform">
+            <button onClick={
+              step === 'success' ? handleFinish : 
+              step === 'form' ? () => setStep('packages') : onClose
+            } className="active:scale-95 transition-transform">
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-md bg-white/10 flex items-center justify-center border border-white/20">
                 <Smartphone className="w-4 h-4 text-white" />
               </div>
               <div>
                 <h2 className="text-base font-bold leading-tight">
-                  {step === 'form' ? 'Mobile Recharge' : 'Success'}
+                  {getHeaderTitle()}
                 </h2>
-                <p className="text-[10px] text-white/80 font-medium">
-                  {step === 'form' ? 'Instant top-up' : 'Recharge completed'}
+                <p className="text-[10px] text-blue-200 font-medium">
+                  {step === 'packages' ? 'Select a package to continue' : 
+                   step === 'form' ? 'Enter details to recharge' : 'Recharge completed'}
                 </p>
               </div>
             </div>
           </div>
-          {step === 'form' && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/20">
-              <Zap className="w-3 h-3" />
-              <span className="text-[9px] font-bold">FAST</span>
+          {step !== 'success' && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded border border-white/20 bg-white/10">
+              <ShieldCheck className="w-3 h-3 text-green-400" />
+              <span className="text-[9px] font-bold">SECURE</span>
             </div>
           )}
         </div>
 
-        {/* FORM */}
+        {/* ─── STEP 1: FULL SCREEN PACKAGES ─── */}
+        {step === 'packages' && (
+          <div className="flex-1 flex flex-col overflow-hidden">
+            
+            <div className="bg-white p-3 border-b border-slate-200 shrink-0">
+              <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+                {OPERATORS.map((op) => {
+                  const isActive = operator === op.id;
+                  return (
+                    <button key={op.id} onClick={() => setOperator(op.id)} type="button"
+                      className={`flex-shrink-0 flex flex-col items-center gap-1 group transition-transform ${isActive ? 'scale-105' : 'opacity-60'}`}>
+                      <div className={`relative w-12 h-10 rounded-md overflow-hidden p-1 bg-white border transition-all ${isActive ? 'border-blue-900 ring-2 ring-blue-900/20' : 'border-slate-200'}`}>
+                         <SimIcon operator={op} className="w-full h-full" />
+                      </div>
+                      <span className={`text-[9px] font-bold ${isActive ? 'text-blue-900' : 'text-slate-500'}`}>
+                        {op.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {loadingPackages ? (
+                <div className="space-y-3">
+                  {[1, 2, 3, 4, 5].map(i => <div key={i} className="h-16 bg-white rounded-xl border border-slate-200 animate-pulse" />)}
+                </div>
+              ) : packages.length === 0 ? (
+                <div className="text-center py-10 bg-white rounded-xl border border-slate-200 border-dashed">
+                  <Package className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                  <p className="text-[14px] text-slate-500 font-bold">No packages found</p>
+                  <button onClick={() => setStep('form')} className="mt-4 text-[13px] font-bold text-blue-900 underline">
+                    Enter Custom Amount Instead
+                  </button>
+                </div>
+              ) : (
+                packages.map((pkg: any) => (
+                  <button key={pkg._id} type="button"
+                    onClick={() => { setSelectedPackage(pkg); setAmount(''); setError(''); setStep('form'); }}
+                    className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-400 hover:shadow-md transition-all text-left group"
+                  >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 group-hover:bg-blue-50 transition-colors">
+                        <PackageIcon type={pkg.type} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] font-bold text-slate-800 truncate">{pkg.name}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5 font-medium truncate">
+                          {pkg.validity}{pkg.description ? ` · ${pkg.description}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0 ml-3">
+                      <span className="text-[16px] font-black text-emerald-600">৳{pkg.amount}</span>
+                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-900 transition-colors" />
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="p-4 bg-white border-t border-slate-200 shrink-0">
+              <button 
+                onClick={() => { setSelectedPackage(null); setAmount(''); setError(''); setStep('form'); }}
+                className="w-full h-12 rounded-lg border-2 border-blue-900 text-blue-900 font-bold text-[14px] hover:bg-blue-50 transition-colors"
+              >
+                Enter Custom Amount
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ─── STEP 2: AMOUNT & PIN (FORM) ─── */}
         {step === 'form' && (
           <>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
-
-              {/* OPERATOR */}
-              <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <div className="w-1 h-3 rounded-full" style={{ background: BKASH_PINK }} />
-                  <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Select Operator</p>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              
+              {selectedPackage && (
+                <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-blue-900" />
+                    <div>
+                      <p className="text-[13px] font-bold text-blue-900">{selectedPackage.name}</p>
+                      <p className="text-[10px] font-medium text-blue-700">{selectedPackage.validity}</p>
+                    </div>
+                  </div>
+                  <span className="text-[16px] font-black text-blue-900">৳{selectedPackage.amount}</span>
                 </div>
-                <div className="grid grid-cols-6 gap-1.5">
-                  {OPERATORS.map((op) => {
-                    const isActive = operator === op.id;
-                    return (
-                      <button key={op.id} onClick={() => setOperator(op.id)} type="button"
-                        className="relative flex flex-col items-center gap-1 group active:scale-95 transition-transform">
-                        <div className={`relative rounded-lg transition-all ${isActive ? 'ring-2 ring-offset-2 ' + op.ringColor + ' scale-105' : 'opacity-70 group-hover:opacity-100'}`}>
-                          <SimIcon operator={op} className="w-10 h-12" showName={false} />
-                          {isActive && (
-                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-md">
-                              <CheckCircle2 className="w-2.5 h-2.5 text-white" strokeWidth={3} />
-                            </span>
-                          )}
-                        </div>
-                        <span className={`text-[8.5px] font-bold leading-tight text-center ${isActive ? 'text-slate-900' : 'text-slate-500'}`}>
-                          {op.name}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              )}
 
-              {/* MOBILE */}
-              <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <div className="w-1 h-3 rounded-full" style={{ background: BKASH_PINK }} />
-                  <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-                    {currentOperator.name} Mobile Number
+              <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div className="flex items-center gap-2 mb-3 border-b border-slate-100 pb-2">
+                  <div className="w-1 h-3.5 rounded-full" style={{ background: BANK_BLUE }} />
+                  <p className="text-[12px] font-bold text-slate-700 uppercase tracking-wide">
+                    Mobile Number
                   </p>
                 </div>
                 <div className="relative">
@@ -265,141 +384,81 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
                   <Input type="tel" placeholder="01XXXXXXXXX" value={mobile}
                     onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
                     maxLength={11}
-                    className="h-12 pl-10 text-base font-semibold tracking-wider text-center focus-visible:border-pink-500 focus-visible:ring-pink-500/20" />
+                    className="h-12 pl-10 text-base font-bold tracking-wider focus-visible:border-blue-900 focus-visible:ring-blue-900/20 rounded-lg border-slate-300" />
                 </div>
                 {mobile.length > 0 && mobile.length !== 11 && (
-                  <p className="text-[10px] text-amber-600 mt-1 text-center font-medium">
-                    ⚠️ {11 - mobile.length} more digit{mobile.length < 10 ? 's' : ''} needed
+                  <p className="text-[11px] text-rose-600 mt-2 font-semibold">
+                    ⚠️ আরও {11 - mobile.length} টি ডিজিট প্রয়োজন
                   </p>
                 )}
 
                 {contacts.length > 0 && (
-                  <div className="flex gap-1.5 overflow-x-auto mt-2 -mx-1 px-1">
+                  <div className="flex gap-2 overflow-x-auto mt-3 -mx-1 px-1">
                     {contacts.slice(0, 6).map((c: any) => (
                       <button key={c._id} type="button" onClick={() => setMobile(c.number)}
-                        className={`flex-shrink-0 flex items-center gap-1 rounded-lg px-2 py-1.5 active:scale-95 transition-transform ${
-                          mobile === c.number ? 'bg-pink-100 ring-1 ring-pink-400' : 'bg-slate-100'
+                        className={`flex-shrink-0 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 border active:scale-95 transition-transform ${
+                          mobile === c.number ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200'
                         }`}>
-                        <div className="w-5 h-5 rounded-full bg-slate-300 flex items-center justify-center">
+                        <div className="w-5 h-5 rounded-full bg-slate-200 flex items-center justify-center">
                           <User className="w-3 h-3 text-slate-600" />
                         </div>
-                        <span className="text-[10px] font-bold text-slate-700">{c.number?.slice(-4)}</span>
+                        <span className="text-[11px] font-bold text-slate-700">{c.number?.slice(-4)}</span>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* PACKAGES */}
-              <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-1 h-3 rounded-full" style={{ background: BKASH_PINK }} />
-                    <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Select Package</p>
-                  </div>
-                  {loadingPackages && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
-                </div>
-
-                {loadingPackages ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3].map(i => <div key={i} className="h-14 bg-slate-100 rounded-lg animate-pulse" />)}
-                  </div>
-                ) : packages.length === 0 ? (
-                  <div className="text-center py-4">
-                    <Package className="w-8 h-8 text-slate-300 mx-auto mb-1" />
-                    <p className="text-[11px] text-slate-400 font-medium">No packages available</p>
-                    <p className="text-[10px] text-slate-300 mt-0.5">Use custom amount below</p>
-                  </div>
-                ) : (
-                  <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                    {packages.map((pkg: any) => {
-                      const isActive = selectedPackage?._id === pkg._id;
-                      return (
-                        <button key={pkg._id} type="button"
-                          onClick={() => { setSelectedPackage(isActive ? null : pkg); if (!isActive) setAmount(''); }}
-                          className={`w-full flex items-center justify-between p-2.5 rounded-xl border-2 transition-all text-left ${
-                            isActive ? 'border-pink-500 bg-pink-50 shadow-sm' : 'border-slate-100 bg-slate-50 hover:border-slate-200'
-                          }`}>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[12px] font-bold text-slate-900 truncate">{pkg.name}</p>
-                            <p className="text-[10px] text-slate-500 mt-0.5">
-                              {pkg.validity}{pkg.description ? ` · ${pkg.description}` : ''}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
-                            <span className="text-[14px] font-black text-emerald-600">৳{pkg.amount}</span>
-                            {isActive && <CheckCircle2 className="w-4 h-4 text-pink-600" />}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* CUSTOM AMOUNT */}
               {!selectedPackage && (
-                <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <div className="w-1 h-3 rounded-full" style={{ background: BKASH_PINK }} />
-                    <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Or Enter Custom Amount</p>
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                  <div className="flex items-center gap-2 mb-3 border-b border-slate-100 pb-2">
+                    <div className="w-1 h-3.5 rounded-full" style={{ background: BANK_BLUE }} />
+                    <p className="text-[12px] font-bold text-slate-700 uppercase tracking-wide">Custom Amount</p>
                   </div>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg font-bold">৳</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-lg font-bold">৳</span>
                     <Input type="number" placeholder="Enter amount" value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className="h-12 pl-8 text-lg font-bold focus-visible:border-pink-500 focus-visible:ring-pink-500/20" />
-                  </div>
-                  <div className="flex gap-1.5 mt-2">
-                    {[20, 50, 100, 200, 500].map(v => (
-                      <button key={v} type="button" onClick={() => setAmount(String(v))}
-                        className={`flex-1 h-8 rounded-lg text-[11px] font-bold active:scale-95 transition-transform ${
-                          amount === String(v) ? 'bg-pink-500 text-white' : 'bg-slate-100 text-slate-700'
-                        }`}>
-                        ৳{v}
-                      </button>
-                    ))}
+                      className="h-12 pl-8 text-lg font-bold focus-visible:border-blue-900 focus-visible:ring-blue-900/20 rounded-lg border-slate-300" />
                   </div>
                 </div>
               )}
 
-              {/* PIN */}
-              <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <div className="w-1 h-3 rounded-full" style={{ background: BKASH_PINK }} />
-                  <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Transaction PIN</p>
+              <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div className="flex items-center gap-2 mb-3 border-b border-slate-100 pb-2">
+                  <div className="w-1 h-3.5 rounded-full" style={{ background: BANK_BLUE }} />
+                  <p className="text-[12px] font-bold text-slate-700 uppercase tracking-wide">Transaction PIN</p>
                 </div>
                 <div className="relative">
                   <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input type="password" inputMode="numeric" maxLength={4} placeholder="••••" value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                    className="h-12 pl-10 text-center text-2xl tracking-widest font-bold focus-visible:border-pink-500 focus-visible:ring-pink-500/20" />
+                    className="h-12 pl-10 text-center text-2xl tracking-widest font-bold focus-visible:border-blue-900 focus-visible:ring-blue-900/20 rounded-lg border-slate-300" />
                 </div>
               </div>
 
               {error && (
-                <div className="flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 p-3">
-                  <span className="flex-shrink-0 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center mt-0.5">!</span>
-                  <p className="text-[12px] text-red-700 font-semibold leading-relaxed break-words">{error}</p>
+                <div className="flex items-start gap-2 rounded-lg bg-rose-50 border border-rose-200 p-3">
+                  <span className="flex-shrink-0 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center mt-0.5">!</span>
+                  <p className="text-[12px] text-rose-700 font-bold leading-relaxed break-words">{error}</p>
                 </div>
               )}
             </div>
 
-            {/* SUBMIT */}
-            <div className="p-4 bg-white border-t">
+            <div className="p-4 bg-white border-t border-slate-200">
               <Button type="button" onClick={handleSubmit} disabled={loading}
-                className="w-full h-12 text-white font-bold text-base rounded-xl active:scale-[0.98] transition-transform disabled:opacity-60"
-                style={{ background: `linear-gradient(135deg, ${BKASH_PINK} 0%, ${BKASH_RED} 100%)` }}>
+                className="w-full h-12 text-white font-bold text-[15px] rounded-lg active:scale-[0.98] transition-transform disabled:opacity-60 shadow-md shadow-blue-900/20"
+                style={{ background: `linear-gradient(135deg, ${BANK_BLUE} 0%, ${BANK_BLUE_DARK} 100%)` }}>
                 {loading ? (
                   <span className="flex items-center gap-2"><Loader2 className="w-5 h-5 animate-spin" />Processing...</span>
                 ) : (
                   <>
-                    {selectedPackage ? `Recharge ৳${selectedPackage.amount}` : amount ? `Recharge ৳${amount}` : 'Select Package or Amount'}
+                    {selectedPackage ? `Recharge ৳${selectedPackage.amount}` : amount ? `Recharge ৳${amount}` : 'Confirm Recharge'}
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </>
                 )}
               </Button>
-              <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 pt-2">
+              <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 pt-3">
                 <Signal className="w-3 h-3" />
                 <span>Instant activation · 256-bit secure</span>
               </div>
@@ -407,47 +466,49 @@ export function RechargeModal({ isOpen, onClose, onSuccess, contacts = [] }: Pro
           </>
         )}
 
-        {/* SUCCESS */}
+        {/* ─── STEP 3: SUCCESS ─── */}
         {step === 'success' && (
-          <div className="flex-1 p-6 flex flex-col items-center justify-center bg-white text-center">
-            <div className="w-16 h-20 mb-3"><SimIcon operator={currentOperator} className="w-full h-full" /></div>
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-4 -mt-8 border-4 border-white shadow-lg">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          <div className="flex-1 p-6 flex flex-col items-center justify-center bg-slate-50 text-center">
+            <div className="w-24 h-14 mb-3"><SimIcon operator={currentOperator} className="w-full h-full" /></div>
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4 -mt-4 border-4 border-slate-50 shadow-sm">
+              <CheckCircle2 className="w-8 h-8 text-green-600" />
             </div>
-            <h2 className="text-xl font-bold text-slate-800 mb-2">Recharge Successful!</h2>
-            <p className="text-sm text-slate-500 mb-4 px-4">
-              ৳{selectedPackage?.amount || amount} {currentOperator.fullName} recharge to <strong className="text-slate-700">{mobile}</strong>
+            <h2 className="text-[20px] font-black text-slate-900 mb-2">Recharge Successful!</h2>
+            <p className="text-[13px] font-semibold text-slate-500 mb-5 px-4">
+              ৳{selectedPackage?.amount || amount} {currentOperator.fullName} recharge to <strong className="text-slate-800">{mobile}</strong>
             </p>
-            <div className="bg-slate-50 rounded-xl p-3 w-full mb-4 space-y-2">
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500">Operator</span>
-                <span className="font-bold text-slate-700">{currentOperator.fullName}</span>
+            
+            <div className="bg-white border border-slate-200 rounded-xl p-4 w-full mb-6 space-y-3 shadow-sm">
+              <div className="flex justify-between text-[13px]">
+                <span className="text-slate-500 font-medium">Operator</span>
+                <span className="font-bold text-slate-800">{currentOperator.fullName}</span>
               </div>
-              <div className="h-px bg-slate-200" />
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500">Mobile</span>
-                <span className="font-mono font-bold text-slate-800">{mobile}</span>
+              <div className="h-px bg-slate-100" />
+              <div className="flex justify-between text-[13px]">
+                <span className="text-slate-500 font-medium">Mobile</span>
+                <span className="font-bold text-slate-800">{mobile}</span>
               </div>
-              <div className="h-px bg-slate-200" />
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500">Amount</span>
-                <span className="font-black text-emerald-600 text-base">৳{selectedPackage?.amount || amount}</span>
+              <div className="h-px bg-slate-100" />
+              <div className="flex justify-between text-[13px]">
+                <span className="text-slate-500 font-medium">Amount</span>
+                <span className="font-black text-emerald-600 text-[15px]">৳{selectedPackage?.amount || amount}</span>
               </div>
               {lastTxn?.reference && (
                 <>
-                  <div className="h-px bg-slate-200" />
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-500">Reference</span>
-                    <span className="font-mono text-[10px] font-bold text-slate-700 bg-slate-200 px-1.5 py-0.5 rounded">
+                  <div className="h-px bg-slate-100" />
+                  <div className="flex justify-between text-[13px]">
+                    <span className="text-slate-500 font-medium">Reference</span>
+                    <span className="font-bold text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                       {String(lastTxn.reference).slice(0, 14)}
                     </span>
                   </div>
                 </>
               )}
             </div>
+            
             <Button onClick={handleFinish}
-              className="w-full h-12 rounded-xl text-white font-bold active:scale-[0.98] transition-transform"
-              style={{ background: `linear-gradient(135deg, ${BKASH_PINK} 0%, ${BKASH_RED} 100%)` }}>
+              className="w-full h-12 rounded-lg text-white font-bold active:scale-[0.98] transition-transform shadow-md shadow-blue-900/20"
+              style={{ background: `linear-gradient(135deg, ${BANK_BLUE} 0%, ${BANK_BLUE_DARK} 100%)` }}>
               Back to Home
             </Button>
           </div>

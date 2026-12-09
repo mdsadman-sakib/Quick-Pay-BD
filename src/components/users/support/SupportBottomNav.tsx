@@ -9,10 +9,10 @@ interface Props {
 }
 
 const NAV = [
-  { id: 'home',    label: 'Home',    icon: Wallet,     href: '/'        },
+  { id: 'home',    label: 'Home',    icon: Wallet,     href: '/home'        },
   { id: 'history', label: 'History', icon: Clock,      href: '/history' },
   { id: 'support', label: 'Support', icon: Headphones, href: '/support' },
-  { id: 'profile', label: 'Profile', icon: User,       href: '#'        },
+  { id: 'profile', label: 'Profile', icon: User,       href: '/profile'        },
 ] as const;
 
 export function SupportBottomNav({ active = 'support', onNavigate }: Props) {

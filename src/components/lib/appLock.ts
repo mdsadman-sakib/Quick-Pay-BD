@@ -1,6 +1,5 @@
 // components/lib/appLock.ts
 
-const PIN_KEY = 'qp_app_pin';
 const REFRESH_KEY = 'qp_refresh_token';
 const PIN_TOKEN_KEY = 'qp_pin_token';
 const PIN_EXP_KEY = 'qp_pin_exp';
@@ -10,6 +9,7 @@ const RATE_MODAL_PENDING_KEY = 'qp_rate_modal_pending';
 
 const APP_PREFIX = 'qp_';
 
+// ⚠️ PIN_KEY আর নেই — PIN backend এ
 const AUTH_KEYS = [
   'qp_access_token',
   'accessToken',
@@ -20,7 +20,6 @@ const AUTH_KEYS = [
   'account',
   'refreshToken',
   REFRESH_KEY,
-  PIN_KEY,
 ];
 
 const SESSION_KEYS = [
@@ -43,14 +42,10 @@ function safeSet(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
     if (localStorage.getItem(key) === value) return;
-  } catch {
-    /* fall through */
-  }
+  } catch {}
   try {
     sessionStorage.setItem(key, value);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 function safeGet(key: string): string | null {
@@ -58,9 +53,7 @@ function safeGet(key: string): string | null {
   try {
     const v = localStorage.getItem(key);
     if (v !== null) return v;
-  } catch {
-    /* fall through */
-  }
+  } catch {}
   try {
     return sessionStorage.getItem(key);
   } catch {
@@ -72,94 +65,91 @@ function safeRemove(key: string): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(key);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   try {
     sessionStorage.removeItem(key);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 /* ------------------------------------------------------------------ */
-/* PIN hashing & validation                                            */
+/* ✅ Backend PIN verify — role-aware                                  */
 /* ------------------------------------------------------------------ */
 
-async function hashPin(pin: string): Promise<string> {
-  const msg = new TextEncoder().encode(`qp:${pin}:v1`);
-  const buf = await crypto.subtle.digest('SHA-256', msg);
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-export function validateStrongPin(pin: string): {
-  isValid: boolean;
+/**
+ * Backend এ PIN verify করে।
+ * - ADMIN / SUPER_ADMIN / MANAGER → `/auth/admin/verify-pin`
+ * - USER → `/auth/user/verify-pin`
+ */
+export async function verifyPinOnServer(pin: string): Promise<{
+  ok: boolean;
+  attemptsLeft?: number;
   message?: string;
-} {
-  if (!/^\d{4}$/.test(pin)) {
-    return { isValid: false, message: 'পিন অবশ্যই ৪ সংখ্যার হতে হবে।' };
-  }
-  if (/^(\d)\1{3}$/.test(pin)) {
+  locked?: boolean;
+  pinToken?: string;
+  expiresAt?: number;
+}> {
+  try {
+    const accessToken =
+      localStorage.getItem('token') ||
+      localStorage.getItem('qp_access_token') ||
+      localStorage.getItem('accessToken');
+
+    if (!accessToken) {
+      return { ok: false, message: 'No session' };
+    }
+
+    // ✅ Role অনুযায়ী endpoint ঠিক করি
+    let role = 'USER';
+    try {
+      const account = JSON.parse(localStorage.getItem('account') || '{}');
+      role = account?.role || 'USER';
+    } catch {}
+
+    const isAdmin =
+      role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'MANAGER';
+
+    const endpoint = isAdmin
+      ? '/auth/admin/verify-pin'
+      : '/auth/user/verify-pin';
+
+    const base =
+      process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+
+    const res = await fetch(`${base}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ pin }),
+    });
+
+    const json = await res.json().catch(() => ({} as any));
+
+    if (res.status === 423) {
+      return {
+        ok: false,
+        locked: true,
+        message: json?.message || 'পিন সাময়িকভাবে লক করা আছে।',
+      };
+    }
+
+    if (!res.ok || !json?.success) {
+      return {
+        ok: false,
+        message: json?.message || 'পিন ভুল হয়েছে',
+        attemptsLeft: json?.attemptsLeft,
+      };
+    }
+
     return {
-      isValid: false,
-      message: 'একই সংখ্যা ৪ বার ব্যবহার করা যাবে না।',
+      ok: true,
+      pinToken: json?.data?.pinToken,
+      expiresAt: json?.data?.expiresAt,
     };
+  } catch {
+    return { ok: false, message: 'Network error' };
   }
-
-  const digits = pin.split('').map(Number);
-  let isAscending = true;
-  let isDescending = true;
-  for (let i = 0; i < digits.length - 1; i++) {
-    if (digits[i + 1] !== digits[i] + 1) isAscending = false;
-    if (digits[i + 1] !== digits[i] - 1) isDescending = false;
-  }
-  if (isAscending || isDescending) {
-    return {
-      isValid: false,
-      message: 'সিরিয়াল সংখ্যা (যেমন 1234) ব্যবহার করা যাবে না।',
-    };
-  }
-  if (digits[0] === digits[2] && digits[1] === digits[3]) {
-    return {
-      isValid: false,
-      message: 'প্যাটার্নযুক্ত সংখ্যা (যেমন 1212) ব্যবহার করা যাবে না।',
-    };
-  }
-  const year = parseInt(pin, 10);
-  if (year >= 1900 && year <= 2030) {
-    return {
-      isValid: false,
-      message: 'জন্মসাল বা সহজে অনুমানযোগ্য সংখ্যা ব্যবহার করা যাবে না।',
-    };
-  }
-  return { isValid: true };
-}
-
-/* ------------------------------------------------------------------ */
-/* App PIN                                                             */
-/* ------------------------------------------------------------------ */
-
-export async function setAppPin(pin: string): Promise<void> {
-  if (typeof window === 'undefined') return;
-  safeSet(PIN_KEY, await hashPin(pin));
-}
-
-export function hasAppPin(): boolean {
-  if (typeof window === 'undefined') return false;
-  return !!safeGet(PIN_KEY);
-}
-
-export async function verifyAppPin(pin: string): Promise<boolean> {
-  if (typeof window === 'undefined') return false;
-  const stored = safeGet(PIN_KEY);
-  if (!stored) return false;
-  return stored === (await hashPin(pin));
-}
-
-export function clearAppPin(): void {
-  safeRemove(PIN_KEY);
 }
 
 /* ------------------------------------------------------------------ */
@@ -187,9 +177,7 @@ export function setPinToken(token: string, expiresAt: number): void {
   try {
     sessionStorage.setItem(PIN_TOKEN_KEY, token);
     sessionStorage.setItem(PIN_EXP_KEY, String(expiresAt));
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 export function getPinToken(): string | null {
@@ -226,9 +214,7 @@ export function clearPinToken(): void {
   try {
     sessionStorage.removeItem(PIN_TOKEN_KEY);
     sessionStorage.removeItem(PIN_EXP_KEY);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 /* ------------------------------------------------------------------ */
@@ -239,14 +225,10 @@ export function markRateModalPending(): void {
   if (typeof window === 'undefined') return;
   try {
     sessionStorage.setItem(RATE_MODAL_PENDING_KEY, '1');
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   try {
     window.dispatchEvent(new Event('quickpay:pin-unlocked'));
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 export function consumeRateModalPending(): boolean {
@@ -256,9 +238,7 @@ export function consumeRateModalPending(): boolean {
       sessionStorage.removeItem(RATE_MODAL_PENDING_KEY);
       return true;
     }
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   return false;
 }
 
@@ -270,9 +250,7 @@ export function markJustSetup(): void {
   if (typeof window === 'undefined') return;
   try {
     sessionStorage.setItem(JUST_SETUP_KEY, '1');
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 export function consumeJustSetup(): boolean {
@@ -282,9 +260,7 @@ export function consumeJustSetup(): boolean {
       sessionStorage.removeItem(JUST_SETUP_KEY);
       return true;
     }
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   return false;
 }
 
@@ -296,9 +272,7 @@ export function markWelcomeShown(): void {
   if (typeof window === 'undefined') return;
   try {
     sessionStorage.setItem(WELCOME_KEY, '1');
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 export function shouldShowWelcome(): boolean {
@@ -314,44 +288,27 @@ export function clearWelcomeFlag(): void {
   if (typeof window === 'undefined') return;
   try {
     sessionStorage.removeItem(WELCOME_KEY);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
 /* ------------------------------------------------------------------ */
 /* Logout                                                              */
 /* ------------------------------------------------------------------ */
 
-/**
- * Logout that:
- *  - notifies the api layer via an event (no circular import, ESM-safe)
- *  - removes only auth/session keys, keeps unrelated app data
- *  - never clears the whole localStorage / sessionStorage
- */
 export function fullLogout(): void {
   if (typeof window === 'undefined') return;
 
-  // 1) tell api interceptor to stop retrying while we tear down
   try {
     window.dispatchEvent(new Event('quickpay:logout-start'));
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 
-  // 2) remove known auth keys
   AUTH_KEYS.forEach(safeRemove);
-
-  // 3) remove known session keys
   SESSION_KEYS.forEach((k) => {
     try {
       sessionStorage.removeItem(k);
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   });
 
-  // 4) sweep any remaining qp_-prefixed key (defensive, no data loss for others)
   try {
     const sweep = (store: Storage) => {
       const toRemove: string[] = [];
@@ -362,36 +319,23 @@ export function fullLogout(): void {
       toRemove.forEach((k) => {
         try {
           store.removeItem(k);
-        } catch {
-          /* ignore */
-        }
+        } catch {}
       });
     };
     sweep(localStorage);
     sweep(sessionStorage);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 
-  // 5) notify listeners (rate modal, UI, etc.)
   try {
     window.dispatchEvent(new Event('quickpay:logout'));
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }
 
-/**
- * Fallback hard redirect used by non-React code (api interceptor, etc.).
- * React components should prefer `router.replace('/login')`.
- */
 export function redirectToLogin(): void {
   if (typeof window === 'undefined') return;
   try {
     if (window.location.pathname !== '/login') {
       window.location.replace('/login');
     }
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }

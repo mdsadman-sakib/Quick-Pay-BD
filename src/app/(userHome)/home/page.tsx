@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getUser, clearAuth } from '@/components/lib/auth';
 import { api } from '@/components/lib/api';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, Lock, LogOut } from 'lucide-react';
 
 import {
   MIN_SEND_AMOUNT,
@@ -112,24 +112,19 @@ export default function UsersHomePage() {
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
 
-  // ✅ getUser() দিয়ে user state initialize
   const [user, setUser] = useState<any>(() => getUser());
 
   const [showInsufficientDialog, setShowInsufficientDialog] = useState(false);
   const [attemptedService, setAttemptedService] = useState('');
-  const [attemptedAmount, setAttemptedAmount] = useState<number | undefined>(
-    undefined,
-  );
+  const [attemptedAmount, setAttemptedAmount] = useState<number | undefined>(undefined);
 
   const [activeService, setActiveService] = useState('Send Money');
   const [activeProvider, setActiveProvider] = useState('bKash');
 
-  // ✅ localStorage থেকে user refresh helper
   const refreshUserFromStorage = () => {
     const fresh = getUser();
     if (fresh) setUser(fresh);
   };
-
 
   const handleOpenProfile = () => {
     if (isAccountDisabled) return;
@@ -137,36 +132,29 @@ export default function UsersHomePage() {
     setIsProfileOpen(true);
   };
 
-  // PIN UNLOCK -> RATE MODAL
   useEffect(() => {
     let mounted = true;
-
     const handlePinUnlocked = () => {
       if (!mounted) return;
       const isPending = consumeRateModalPending();
       if (isPending) openRateModal();
     };
-
     window.addEventListener('quickpay:pin-unlocked', handlePinUnlocked);
     handlePinUnlocked();
-
     return () => {
       mounted = false;
       window.removeEventListener('quickpay:pin-unlocked', handlePinUnlocked);
     };
   }, [openRateModal]);
 
-  // INITIAL DATA LOAD
   useEffect(() => {
     let active = true;
-
     (async () => {
       try {
         setLoading(true);
         refreshUserFromStorage();
         const { walletData } = await checkAccountStatus();
         if (!active) return;
-
         if (walletData) setWallet(walletData);
         await loadAll();
       } catch (error) {
@@ -175,14 +163,10 @@ export default function UsersHomePage() {
         if (active) setLoading(false);
       }
     })();
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // GIFT BOX AUTO REFRESH
   useEffect(() => {
     const interval = setInterval(() => {
       if (!giftBox) reloadGiftBox?.();
@@ -196,10 +180,7 @@ export default function UsersHomePage() {
   };
 
   const handleGiftBoxClaim = async () => {
-    if (isAccountDisabled) {
-      showDisabledToast();
-      return;
-    }
+    if (isAccountDisabled) return;
     await claimGiftBox();
     silentRefresh();
     reloadRewardPoints();
@@ -207,9 +188,8 @@ export default function UsersHomePage() {
 
   const currentBalance = wallet?.availableBalance || 0;
 
-  const hasSufficientBalance = (
-    requiredPaisa: number = MIN_SEND_AMOUNT * 100,
-  ) => currentBalance >= requiredPaisa;
+  const hasSufficientBalance = (requiredPaisa: number = MIN_SEND_AMOUNT * 100) => 
+    currentBalance >= requiredPaisa;
 
   const showBalanceError = (serviceName: string, amountPaisa?: number) => {
     setAttemptedService(serviceName);
@@ -217,33 +197,12 @@ export default function UsersHomePage() {
     setShowInsufficientDialog(true);
   };
 
-  const showDisabledToast = () => {
-    const msg =
-      accountStatus === 'BLOCKED'
-        ? 'আপনার অ্যাকাউন্ট ব্লক করা হয়েছে। কোনো লেনদেন করতে পারবেন না।'
-        : accountStatus === 'SUSPENDED'
-          ? 'আপনার অ্যাকাউন্ট সাসপেন্ড করা হয়েছে। কোনো লেনদেন করতে পারবেন না।'
-          : 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি।';
-
-    toast.show('Account Disabled', msg, 'error');
-  };
-
   const handleServiceClick = (serviceId: string, providerId?: string) => {
-    if (isAccountDisabled) {
-      showDisabledToast();
-      return;
-    }
+    if (isAccountDisabled) return; // ✅ ব্লক থাকলে কোনো সার্ভিসে ঢুকতে পারবে না
 
     const isSendMoney = serviceId === 'Send Money';
     const isMobileBanking = [
-      'bKash',
-      'Nagad',
-      'Rocket',
-      'Upay',
-      'MCash',
-      'SureCash',
-      'Tap',
-      'Self',
+      'bKash', 'Nagad', 'Rocket', 'Upay', 'MCash', 'SureCash', 'Tap', 'Self',
     ].includes(serviceId);
 
     if (isSendMoney || isMobileBanking) {
@@ -255,19 +214,13 @@ export default function UsersHomePage() {
 
     setActiveService(serviceId);
 
-    if (serviceId === 'Add Money') {
-      setIsAddMoneyOpen(true);
-    } else if (serviceId === 'Drive Pack') {
-      setIsDrivePackOpen(true);
-    } else if (serviceId === 'Recharge') {
-      setIsRechargeOpen(true);
-    } else if (serviceId === 'Pay Bill' || serviceId === 'Akash Bill') {
-      setIsPayBillOpen(true);
-    } else if (serviceId === 'Banking') {
-      setIsBankingOpen(true);
-    } else if (serviceId === 'E-commerce') {
-      setIsEcommerceOpen(true);
-    } else if (isMobileBanking) {
+    if (serviceId === 'Add Money') setIsAddMoneyOpen(true);
+    else if (serviceId === 'Drive Pack') setIsDrivePackOpen(true);
+    else if (serviceId === 'Recharge') setIsRechargeOpen(true);
+    else if (serviceId === 'Pay Bill' || serviceId === 'Akash Bill') setIsPayBillOpen(true);
+    else if (serviceId === 'Banking') setIsBankingOpen(true);
+    else if (serviceId === 'E-commerce') setIsEcommerceOpen(true);
+    else if (isMobileBanking) {
       setActiveProvider(providerId || serviceId);
       setIsMobileBankingOpen(true);
     } else {
@@ -283,13 +236,8 @@ export default function UsersHomePage() {
   const handleLogout = async () => {
     try {
       setLogoutLoading(true);
-      try {
-        await api.post('/auth/logout');
-      } catch {}
-
-      // ✅ clearAuth helper দিয়ে সব key clear
+      try { await api.post('/auth/logout'); } catch {}
       clearAuth();
-
       setIsLogoutConfirmOpen(false);
       router.push('/login');
     } finally {
@@ -311,26 +259,56 @@ export default function UsersHomePage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-slate-50 flex justify-center overflow-x-clip">
-      <div className="w-full max-w-md bg-slate-50 min-h-[100dvh] shadow-2xl relative overflow-x-clip flex flex-col pb-24">
+    <div className="min-h-[100dvh] bg-[#F4F7FB] flex justify-center overflow-x-clip font-sans relative">
+      
+      {/* 🚨 FULL SCREEN BLOCK OVERLAY (যদি অ্যাকাউন্ট ব্লক/সাসপেন্ড হয়) */}
+      {isAccountDisabled && (
+        <div className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center animate-in zoom-in-95 duration-300">
+            <div className="w-20 h-20 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-5 border-[6px] border-rose-50">
+              <Lock className="w-10 h-10 text-rose-600" strokeWidth={2.2} />
+            </div>
+            
+            <h2 className="text-[22px] font-black text-slate-900 mb-2">
+              {accountStatus === 'BLOCKED' && 'Account Blocked'}
+              {accountStatus === 'SUSPENDED' && 'Account Suspended'}
+              {accountStatus === 'PENDING' && 'Account Pending'}
+            </h2>
+            
+            <p className="text-[13px] text-slate-500 font-medium leading-relaxed mb-6">
+              {accountReason || 'আপনার অ্যাকাউন্টটি সাময়িকভাবে বন্ধ রাখা হয়েছে। কোনো ধরনের লেনদেন বা সার্ভিস ব্যবহার করতে পারবেন না। সহায়তার জন্য সাপোর্টে যোগাযোগ করুন।'}
+            </p>
+
+            <div className="bg-slate-50 rounded-xl p-3 mb-6 flex items-start gap-2 text-left">
+               <ShieldAlert className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
+               <p className="text-[11px] text-slate-600 leading-snug font-medium">
+                 আপনি বর্তমানে লগইন অবস্থায় আছেন, কিন্তু নিরাপত্তার কারণে সব সার্ভিস ডিজেবল করা হয়েছে।
+               </p>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              disabled={logoutLoading}
+              className="w-full h-12 rounded-xl text-white font-bold text-[15px] bg-slate-900 hover:bg-slate-800 transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-lg shadow-slate-900/20"
+            >
+              {logoutLoading ? 'Logging out...' : <><LogOut className="w-4 h-4" /> Logout Account</>}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main App Container (সবকিছু ডিজেবল থাকবে যদি isAccountDisabled true হয়) */}
+      <div className={`w-full max-w-md bg-[#F4F7FB] min-h-[100dvh] relative overflow-x-clip flex flex-col pb-24 border-x border-slate-200/50 shadow-2xl ${isAccountDisabled ? 'pointer-events-none select-none' : ''}`}>
+        
         <RateExchangeModal open={showRateModal} onContinue={closeRateModal} />
 
-        {isAccountDisabled && (
-          <AccountStatusBanner
-            status={accountStatus as 'BLOCKED' | 'SUSPENDED' | 'PENDING'}
-            reason={accountReason}
-            onLogout={handleLogout}
-          />
-        )}
-
-        <div className={isAccountDisabled ? 'pointer-events-none opacity-60' : ''}>
+        {/* Header Area (Blurred & Disabled) */}
+        <div className={isAccountDisabled ? 'opacity-40 grayscale-[50%]' : ''}>
           <HomeHeader
             user={user}
             displayBalance={displayBalance}
             showBalance={showBalance}
-            onToggleBalance={() =>
-              !isAccountDisabled && setShowBalance(!showBalance)
-            }
+            onToggleBalance={() => !isAccountDisabled && setShowBalance(!showBalance)}
             onOpenSearch={() => !isAccountDisabled && setIsSearchOpen(true)}
             onOpenProfile={handleOpenProfile}
             loading={loading}
@@ -340,80 +318,60 @@ export default function UsersHomePage() {
           />
         </div>
 
-        <div
-          className={
-            isAccountDisabled
-              ? 'pointer-events-none opacity-50 grayscale-[40%]'
-              : ''
-          }
-        >
-          <BannerSlider />
+        {/* Content Area with White Cards (Blurred & Disabled) */}
+        <div className={`mt-2 space-y-4 ${isAccountDisabled ? 'opacity-40 grayscale-[50%]' : ''}`}>
+          
+          <div className="px-4">
+            <div className="rounded-2xl overflow-hidden shadow-sm border border-slate-200 bg-white">
+              <BannerSlider />
+            </div>
+          </div>
+
+          <div className="px-4">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 py-4 px-2">
+              <QuickActions onServiceClick={handleServiceClick} />
+              <div className="h-px bg-slate-100 mx-4 my-3" />
+              <AllServices onServiceClick={handleServiceClick} />
+              <div className="h-px bg-slate-100 mx-4 my-3" />
+              <MobileBanking onServiceClick={handleServiceClick} />
+            </div>
+          </div>
+
+          <div className="px-4">
+             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+               <RecentActivity transactions={transactions} />
+             </div>
+          </div>
+
+          <div className="px-4">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-4">
+              <PromoBanner
+                box={giftBox}
+                onClaim={handleGiftBoxClaim}
+                loading={giftBoxClaiming}
+                error={giftBoxError}
+              />
+            </div>
+          </div>
+
+          <div className="px-4">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <SettingsList
+                onProfile={handleOpenProfile}
+                onPinChange={() => !isAccountDisabled && setIsPinChangeOpen(true)}
+                onPasswordChange={() => !isAccountDisabled && setIsPasswordChangeOpen(true)}
+                onLogout={() => setIsLogoutConfirmOpen(true)}
+              />
+            </div>
+          </div>
         </div>
 
-        <div
-          className={
-            isAccountDisabled
-              ? 'relative opacity-50 grayscale-[40%] select-none'
-              : ''
-          }
-        >
-          <QuickActions onServiceClick={handleServiceClick} />
-          <AllServices onServiceClick={handleServiceClick} />
-          <MobileBanking onServiceClick={handleServiceClick} />
-        </div>
-
-        <RecentActivity transactions={transactions} />
-
-        <div
-          className={
-            isAccountDisabled
-              ? 'pointer-events-none opacity-50 grayscale-[40%]'
-              : ''
-          }
-        >
-          <PromoBanner
-            box={giftBox}
-            onClaim={handleGiftBoxClaim}
-            loading={giftBoxClaiming}
-            error={giftBoxError}
-          />
-        </div>
-
-        <div className={isAccountDisabled ? 'opacity-50' : ''}>
-          <SettingsList
-            onProfile={handleOpenProfile}
-            onPinChange={() => !isAccountDisabled && setIsPinChangeOpen(true)}
-            onPasswordChange={() =>
-              !isAccountDisabled && setIsPasswordChangeOpen(true)
-            }
-            onLogout={() => setIsLogoutConfirmOpen(true)}
-          />
-        </div>
-
-        <div className={isAccountDisabled ? 'opacity-50 pointer-events-none' : ''}>
+        {/* Bottom Navigation (Blurred & Disabled) */}
+        <div className={`fixed bottom-0 w-full max-w-md z-40 bg-white border-t border-slate-200 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] ${isAccountDisabled ? 'opacity-40 grayscale-[50%]' : ''}`}>
           <BottomNav onProfileClick={handleOpenProfile} />
         </div>
 
-        {isAccountDisabled && (
-          <div className="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
-            <div className="w-full max-w-md px-3 pb-3">
-              <div className="rounded-xl bg-slate-900/95 backdrop-blur-md border border-rose-500/30 shadow-2xl p-3 flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-white leading-tight">
-                    {accountStatus === 'BLOCKED' && 'Account Blocked'}
-                    {accountStatus === 'SUSPENDED' && 'Account Suspended'}
-                    {accountStatus === 'PENDING' && 'Account Pending Review'}
-                  </p>
-                  <p className="text-[10px] text-slate-300 mt-0.5 leading-relaxed">
-                    সার্ভিসগুলো বন্ধ আছে। সহায়তার জন্য সাপোর্টে যোগাযোগ করুন।
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
+        {/* ── Modals ── */}
         <GiftBoxClaimModal result={claimResult} onClose={clearClaimResult} />
 
         <InsufficientBalanceDialog
@@ -510,9 +468,7 @@ export default function UsersHomePage() {
           onClose={() => setIsProfileOpen(false)}
           user={user}
           userInitials={userInitials}
-          onUpdated={(newUser) => {
-            setUser((prev: any) => ({ ...prev, ...newUser }));
-          }}
+          onUpdated={(newUser) => setUser((prev: any) => ({ ...prev, ...newUser }))}
         />
       </div>
     </div>

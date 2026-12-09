@@ -11,14 +11,16 @@ interface UserOption {
 }
 
 export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
+  // ✅ ডিফল্ট ভ্যালু খালি করে দেওয়া হয়েছে, যাতে এডমিন যেকোনো পরিমাণ টাকা টাইপ করতে পারে
   const [form, setForm] = useState({
     userId: '',
     rewardPointsUsed: 100,
-    bonusAmount: 300000,
-    paymentAmount: 500000,
+    bonusAmount: '', 
+    paymentAmount: '',
     title: 'Bonus Gift Box',
-    description: '৫ লাখ payment করলে ৩ লাখ bonus',
+    description: '',
   });
+
   const [users, setUsers] = useState<UserOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -70,11 +72,37 @@ export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
       setMsg({ type: 'err', text: '❌ User select করুন' });
       return;
     }
+    if (!form.paymentAmount || !form.bonusAmount) {
+      setMsg({ type: 'err', text: '❌ Payment এবং Bonus Amount দিন' });
+      return;
+    }
+
     setLoading(true);
     try {
-      await adminCreateGiftBox(form);
+      const paymentNum = Number(form.paymentAmount);
+      const bonusNum = Number(form.bonusAmount);
+
+      // ✅ totalAmount বের করে পেলোডে পাঠানো হচ্ছে
+      const payload = {
+        ...form,
+        paymentAmount: paymentNum,
+        bonusAmount: bonusNum,
+        totalAmount: paymentNum + bonusNum,
+      };
+
+      await adminCreateGiftBox(payload);
       setMsg({ type: 'ok', text: '✅ Gift box তৈরি হয়েছে!' });
       onSuccess();
+      
+      // ফর্ম রিসেট
+      setForm({
+        ...form,
+        userId: '',
+        title: 'Bonus Gift Box',
+        description: '',
+        paymentAmount: '',
+        bonusAmount: '',
+      });
     } catch (err: any) {
       setMsg({ type: 'err', text: `❌ ${err.message}` });
     } finally {
@@ -82,9 +110,13 @@ export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
+  const payment = Number(form.paymentAmount) || 0;
+  const bonus = Number(form.bonusAmount) || 0;
+  const total = payment + bonus;
+
   return (
     <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-bold text-gray-800">🎁 নতুন Gift Box</h2>
+      <h2 className="text-lg font-bold text-gray-800">🎁 নতুন Gift Box তৈরি করুন</h2>
 
       {/* ───────── User Select ───────── */}
       <div>
@@ -128,15 +160,9 @@ export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
             </button>
           </div>
         )}
-
-        {form.userId && (
-          <p className="mt-1 text-[10px] text-gray-400">
-            MongoDB _id: {form.userId}
-          </p>
-        )}
       </div>
 
-      {/* ───────── Title ───────── */}
+      {/* ───────── Title & Description ───────── */}
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700">
           Title
@@ -145,20 +171,19 @@ export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
           type="text"
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
-          placeholder="যেমন: Bonus Gift Box"
+          placeholder="যেমন: Special Bonus Box"
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-200"
         />
       </div>
 
-      {/* ───────── Description ───────── */}
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700">
-          Description
+          Description (ঐচ্ছিক)
         </label>
         <textarea
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="যেমন: ৫ লাখ payment করলে ৩ লাখ bonus"
+          placeholder="যেমন: এই বক্সে আপনি পাচ্ছেন বিশেষ ছাড়"
           rows={2}
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-200"
         />
@@ -187,60 +212,58 @@ export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
       {/* ───────── Bonus Amount ───────── */}
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700">
-          Bonus Amount (৳)
+          Bonus Amount (৳) <span className="text-red-500">*</span>
         </label>
         <input
           type="number"
           value={form.bonusAmount}
           onChange={(e) =>
-            setForm({ ...form, bonusAmount: Number(e.target.value) })
+            setForm({ ...form, bonusAmount: e.target.value })
           }
-          placeholder="300000"
+          placeholder="যেকোনো পরিমাণ (যেমন: 5000)"
           min={0}
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-200"
         />
         <p className="mt-1 text-[10px] text-gray-400">
-          Claim approve হলে user এই পরিমাণ টাকা পাবে (৳{form.bonusAmount.toLocaleString()})
+          Claim approve হলে user এই পরিমাণ টাকা পাবে
         </p>
       </div>
 
       {/* ───────── Payment Amount ───────── */}
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700">
-          Payment Amount (৳)
+          Payment Amount (৳) <span className="text-red-500">*</span>
         </label>
         <input
           type="number"
           value={form.paymentAmount}
           onChange={(e) =>
-            setForm({ ...form, paymentAmount: Number(e.target.value) })
+            setForm({ ...form, paymentAmount: e.target.value })
           }
-          placeholder="500000"
+          placeholder="যেকোনো পরিমাণ (যেমন: 1000)"
           min={0}
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-200"
         />
         <p className="mt-1 text-[10px] text-gray-400">
-          User যত টাকা payment করেছে (reference)
+          User যত টাকা payment করতে হবে
         </p>
       </div>
 
       {/* ───────── Total Preview ───────── */}
-      <div className="rounded-lg bg-purple-50 p-3 text-sm">
-        <div className="flex justify-between text-gray-600">
+      <div className="rounded-lg bg-purple-50 p-4 text-sm border border-purple-100">
+        <div className="flex justify-between text-gray-600 mb-1">
           <span>Payment:</span>
-          <span>৳{form.paymentAmount.toLocaleString()}</span>
+          <span className="font-semibold">৳{payment.toLocaleString()}</span>
         </div>
-        <div className="flex justify-between text-gray-600">
+        <div className="flex justify-between text-gray-600 mb-2">
           <span>Bonus:</span>
           <span className="text-green-600 font-semibold">
-            ৳{form.bonusAmount.toLocaleString()}
+            ৳{bonus.toLocaleString()}
           </span>
         </div>
-        <div className="mt-1 flex justify-between border-t pt-1 font-bold text-purple-700">
-          <span>Total:</span>
-          <span>
-            ৳{(form.paymentAmount + form.bonusAmount).toLocaleString()}
-          </span>
+        <div className="flex justify-between border-t border-purple-200 pt-2 font-bold text-purple-700 text-base">
+          <span>Total Offer:</span>
+          <span>৳{total.toLocaleString()}</span>
         </div>
       </div>
 
@@ -248,17 +271,17 @@ export default function GiftBoxForm({ onSuccess }: { onSuccess: () => void }) {
       <button
         type="submit"
         disabled={loading || !form.userId}
-        className="w-full rounded-lg bg-purple-600 py-2.5 font-semibold text-white transition hover:bg-purple-700 disabled:opacity-50"
+        className="w-full rounded-lg bg-purple-600 py-3 font-bold text-white transition hover:bg-purple-700 disabled:opacity-50"
       >
         {loading ? 'Creating...' : 'Create Gift Box'}
       </button>
 
       {msg && (
         <p
-          className={`rounded-lg p-2 text-sm ${
+          className={`rounded-lg p-3 text-sm font-semibold ${
             msg.type === 'ok'
-              ? 'bg-green-50 text-green-700'
-              : 'bg-red-50 text-red-600'
+              ? 'bg-green-50 text-green-700 border border-green-200'
+              : 'bg-red-50 text-red-600 border border-red-200'
           }`}
         >
           {msg.text}

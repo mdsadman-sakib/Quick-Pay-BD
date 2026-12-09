@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Plus, Save, Trash2, Loader2, RefreshCw,
   Settings2, Type, ToggleLeft, ToggleRight,
-  LayoutList, AlertCircle, CalendarDays,
+  LayoutList, AlertCircle, CalendarDays, Globe
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -57,12 +57,36 @@ const COUNTRY_MAP: Record<string, string> = {
   LYD: 'Libya', BHD: 'Bahrain', JOD: 'Jordan',
 };
 
+// ✅ রিয়েল নাম (Real Labels)
 const GROUP_LABELS: Record<string, string> = {
-  header: '📋 হেডার (Header)',
-  body: '💬 বডি টেক্সট (Body)',
-  rate: '💰 রেট সেকশন (Rate)',
-  commission: '🎁 কমিশন প্যাকেজ (Commission)',
-  recharge: '📱 রিচার্জ সার্ভিস (Recharge)',
+  header: '📋 Header & Notice',
+  body: '💬 Welcome Message',
+  rate: '💰 Exchange Rate Title',
+  commission: '🎁 Commission Packages',
+  recharge: '📱 Recharge Information',
+};
+
+// ✅ কী-এর জায়গায় রিয়েল নাম
+const NOTICE_LABELS: Record<string, string> = {
+  header_title: 'Main Header Title',
+  header_subtitle: 'Header Subtitle',
+  salam_text: 'Welcome / Salam Text',
+  rate_title: 'Exchange Rate Section Title',
+  date_range: 'Validity Period',
+  commission_title: 'Commission Section Title',
+  maldives_text: 'Maldives Cashback Offer',
+  malaysia_500: 'Offer: MY/QA/SA - ৫০০',
+  malaysia_1000: 'Offer: MY/QA/SA - ১০০০',
+  malaysia_2000: 'Offer: MY/QA/SA - ২০০০',
+  recharge_msg: 'Recharge Welcome Message',
+  recharge_seconds: 'Recharge Speed Notice',
+  commission_reminder: 'Commission Reminder',
+  search_placeholder: 'Search Bar Placeholder',
+  loading_text: 'Loading Text',
+  refresh_label: 'Refresh Button Text',
+  continue_label: 'Continue Button Text',
+  no_results: 'No Results Text',
+  no_rates: 'No Rates Text',
 };
 
 /* ═══════════════════════════════════════════════
@@ -265,36 +289,36 @@ export default function ExchangeRatesAdminPage() {
   };
 
   return (
-    <div className="p-3 sm:p-6 space-y-5 max-w-5xl mx-auto min-h-screen">
+    <div className="p-4 sm:p-8 space-y-6 max-w-6xl mx-auto min-h-screen bg-[#F8FAFC]">
 
       {/* HEADER & TABS */}
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-            <Settings2 className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 shrink-0" />
-            <span>Exchange Rates & Notice Manager</span>
+          <h1 className="text-2xl font-black flex items-center gap-2 text-slate-900 tracking-tight">
+            <Settings2 className="w-6 h-6 text-slate-800 shrink-0" />
+            <span>Exchange Rates & Notices</span>
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            ইউজারদের দেখানো এক্সচেঞ্জ রেট এবং মডালের সব লেখা এখান থেকে কন্ট্রোল করুন
+          <p className="text-sm text-slate-500 mt-1 font-medium">
+            Manage live exchange rates and user modal texts from here.
           </p>
         </div>
 
-        <div className="flex bg-slate-100 p-1 rounded-xl w-full sm:w-fit">
+        <div className="flex bg-slate-200/60 p-1.5 rounded-xl w-full sm:w-fit border border-slate-200">
           <button
             onClick={() => setActiveTab('rates')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
-              activeTab === 'rates' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold transition-all ${
+              activeTab === 'rates' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/50' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             <LayoutList className="w-4 h-4" /> Exchange Rates
           </button>
           <button
             onClick={() => setActiveTab('notices')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
-              activeTab === 'notices' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold transition-all ${
+              activeTab === 'notices' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/50' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Type className="w-4 h-4" /> Notice & Text
+            <Type className="w-4 h-4" /> Notices & Text
           </button>
         </div>
       </div>
@@ -302,80 +326,77 @@ export default function ExchangeRatesAdminPage() {
       {/* TAB 1: RATES */}
       {activeTab === 'rates' && (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
-          {/* Info + actions */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="text-xs sm:text-sm text-slate-500 bg-blue-50 px-3 py-2 rounded-lg border border-blue-100 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>Currency টাইপ করলে Flag ও Country অটো সেট হবে।</span>
+          
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="text-xs font-medium text-slate-600 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-slate-500 shrink-0" />
+              <span>Type currency code to auto-fill Country & Flag.</span>
             </div>
             <div className="grid grid-cols-2 sm:flex gap-2">
-              <Button variant="outline" onClick={loadRates} disabled={ratesLoading} className="text-xs sm:text-sm">
-                <RefreshCw className={`w-4 h-4 mr-1 sm:mr-2 ${ratesLoading ? 'animate-spin' : ''}`} /> Refresh
+              <Button variant="outline" onClick={loadRates} disabled={ratesLoading} className="text-xs font-bold border-slate-300">
+                <RefreshCw className={`w-4 h-4 mr-1.5 ${ratesLoading ? 'animate-spin' : ''}`} /> Refresh
               </Button>
-              <Button variant="outline" onClick={addRateRow} className="text-xs sm:text-sm">
-                <Plus className="w-4 h-4 mr-1 sm:mr-2" /> Add Currency
+              <Button variant="outline" onClick={addRateRow} className="text-xs font-bold border-slate-300">
+                <Plus className="w-4 h-4 mr-1.5" /> Add Rate
               </Button>
-              <Button onClick={saveAllRates} disabled={ratesSaving} className="col-span-2 sm:col-span-1 text-xs sm:text-sm">
-                {ratesSaving ? <Loader2 className="w-4 h-4 mr-1 sm:mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-1 sm:mr-2" />}
-                Save Rates
+              <Button onClick={saveAllRates} disabled={ratesSaving} className="col-span-2 sm:col-span-1 text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">
+                {ratesSaving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+                Save Changes
               </Button>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-            {/* ── Desktop header (hidden on mobile) ── */}
-            <div className="hidden md:grid grid-cols-[90px_1fr_70px_1fr_1fr_70px_50px] gap-2 px-3 py-3 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="hidden md:grid grid-cols-[100px_1fr_80px_1fr_1fr_80px_50px] gap-3 px-4 py-3.5 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
               <span>Currency</span>
               <span>Country</span>
               <span>Flag</span>
               <span>Buy (BDT)</span>
               <span>Sell (BDT)</span>
-              <span>Enabled</span>
+              <span className="text-center">Status</span>
               <span></span>
             </div>
 
             {ratesLoading ? (
-              <div className="p-10 text-center">
-                <Loader2 className="w-6 h-6 animate-spin mx-auto text-slate-400" />
+              <div className="p-16 text-center">
+                <Loader2 className="w-8 h-8 animate-spin mx-auto text-slate-300" />
               </div>
             ) : rates.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-500">
-                No rates yet. Click "Add Currency" to create one.
+              <div className="p-16 text-center text-sm font-medium text-slate-400">
+                No exchange rates found. Click "Add Rate" to begin.
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
                 {rates.map((r, idx) => (
                   <div key={r._id ?? idx}>
-                    {/* ── Desktop row ── */}
-                    <div className="hidden md:grid grid-cols-[90px_1fr_70px_1fr_1fr_70px_50px] gap-2 px-3 py-2.5 items-center">
+                    
+                    <div className="hidden md:grid grid-cols-[100px_1fr_80px_1fr_1fr_80px_50px] gap-3 px-4 py-3 items-center hover:bg-slate-50/50 transition-colors">
                       <Input
                         value={r.currency}
                         onChange={(e) => {
                           const val = e.target.value.toUpperCase().slice(0, 6);
                           updateRateRow(idx, {
                             currency: val,
-                            flag: r.flag && r.flag !== '🌍' ? r.flag : FLAG_MAP[val] || r.flag,
-                            country: r.country || COUNTRY_MAP[val] || r.country,
+                            flag: FLAG_MAP[val] || '🌍',
+                            country: COUNTRY_MAP[val] || '',
                           });
                         }}
                         placeholder="MYR"
-                        className="h-9 font-mono font-bold"
+                        className="h-10 font-mono font-bold uppercase bg-white border-slate-200 focus-visible:ring-slate-900 text-slate-900"
                       />
-                      <Input value={r.country} onChange={(e) => updateRateRow(idx, { country: e.target.value })} placeholder="Malaysia" className="h-9 text-sm" />
-                      <Input value={r.flag} onChange={(e) => updateRateRow(idx, { flag: e.target.value })} placeholder="🇲🇾" className="h-9 text-center text-lg" maxLength={4} />
-                      <Input type="number" step="0.01" value={r.buy} onChange={(e) => updateRateRow(idx, { buy: Number(e.target.value) })} className="h-9 font-semibold" />
-                      <Input type="number" step="0.01" value={r.sell} onChange={(e) => updateRateRow(idx, { sell: Number(e.target.value) })} className="h-9 font-semibold" />
-                      <label className="flex items-center justify-center">
-                        <input type="checkbox" checked={r.enabled} onChange={(e) => updateRateRow(idx, { enabled: e.target.checked })} className="w-5 h-5 accent-blue-600" />
+                      <Input value={r.country} onChange={(e) => updateRateRow(idx, { country: e.target.value })} placeholder="Malaysia" className="h-10 text-sm font-medium border-slate-200 focus-visible:ring-slate-900 text-slate-900" />
+                      <Input value={r.flag} onChange={(e) => updateRateRow(idx, { flag: e.target.value })} placeholder="🇲🇾" className="h-10 text-center text-lg border-slate-200 focus-visible:ring-slate-900 text-slate-900" maxLength={4} />
+                      <Input type="number" step="0.01" value={r.buy} onChange={(e) => updateRateRow(idx, { buy: Number(e.target.value) })} className="h-10 font-bold border-slate-200 focus-visible:ring-slate-900 text-slate-900" />
+                      <Input type="number" step="0.01" value={r.sell} onChange={(e) => updateRateRow(idx, { sell: Number(e.target.value) })} className="h-10 font-bold border-slate-200 focus-visible:ring-slate-900 text-slate-900" />
+                      <label className="flex items-center justify-center cursor-pointer">
+                        <input type="checkbox" checked={r.enabled} onChange={(e) => updateRateRow(idx, { enabled: e.target.checked })} className="w-5 h-5 accent-slate-900 rounded cursor-pointer" />
                       </label>
-                      <Button variant="ghost" size="icon" onClick={() => removeRateRow(idx)} className="text-rose-600 hover:bg-rose-50">
+                      <Button variant="ghost" size="icon" onClick={() => removeRateRow(idx)} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 h-9 w-9">
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
 
-                    {/* ── Mobile card ── */}
-                    <div className="md:hidden p-3 space-y-2.5">
-                      {/* top: currency + flag + delete */}
+                    <div className="md:hidden p-4 space-y-4 bg-white">
                       <div className="flex items-center gap-2">
                         <Input
                           value={r.currency}
@@ -383,44 +404,43 @@ export default function ExchangeRatesAdminPage() {
                             const val = e.target.value.toUpperCase().slice(0, 6);
                             updateRateRow(idx, {
                               currency: val,
-                              flag: r.flag && r.flag !== '🌍' ? r.flag : FLAG_MAP[val] || r.flag,
-                              country: r.country || COUNTRY_MAP[val] || r.country,
+                              flag: FLAG_MAP[val] || '🌍',
+                              country: COUNTRY_MAP[val] || '',
                             });
                           }}
                           placeholder="MYR"
-                          className="h-9 w-24 font-mono font-bold"
+                          className="h-10 w-24 font-mono font-bold uppercase border-slate-200 text-slate-900"
                         />
                         <Input
                           value={r.flag}
                           onChange={(e) => updateRateRow(idx, { flag: e.target.value })}
                           placeholder="🇲🇾"
                           maxLength={4}
-                          className="h-9 w-14 text-center text-lg px-1"
+                          className="h-10 w-14 text-center text-lg border-slate-200 px-1 text-slate-900"
                         />
                         <Input
                           value={r.country}
                           onChange={(e) => updateRateRow(idx, { country: e.target.value })}
                           placeholder="Malaysia"
-                          className="h-9 flex-1 text-sm"
+                          className="h-10 flex-1 text-sm border-slate-200 text-slate-900"
                         />
-                        <Button variant="ghost" size="icon" onClick={() => removeRateRow(idx)} className="text-rose-600 hover:bg-rose-50 shrink-0 h-9 w-9">
+                        <Button variant="ghost" size="icon" onClick={() => removeRateRow(idx)} className="text-rose-600 hover:bg-rose-50 h-10 w-10 shrink-0">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
 
-                      {/* buy / sell / enabled */}
-                      <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+                      <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Buy (BDT)</label>
-                          <Input type="number" step="0.01" value={r.buy} onChange={(e) => updateRateRow(idx, { buy: Number(e.target.value) })} className="h-9 font-semibold" />
+                          <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Buy (BDT)</label>
+                          <Input type="number" step="0.01" value={r.buy} onChange={(e) => updateRateRow(idx, { buy: Number(e.target.value) })} className="h-10 font-bold border-slate-200 text-slate-900" />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Sell (BDT)</label>
-                          <Input type="number" step="0.01" value={r.sell} onChange={(e) => updateRateRow(idx, { sell: Number(e.target.value) })} className="h-9 font-semibold" />
+                          <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Sell (BDT)</label>
+                          <Input type="number" step="0.01" value={r.sell} onChange={(e) => updateRateRow(idx, { sell: Number(e.target.value) })} className="h-10 font-bold border-slate-200 text-slate-900" />
                         </div>
-                        <label className="flex flex-col items-center justify-center h-9 px-2 rounded-md border border-slate-200 bg-slate-50 cursor-pointer">
-                          <input type="checkbox" checked={r.enabled} onChange={(e) => updateRateRow(idx, { enabled: e.target.checked })} className="w-4 h-4 accent-blue-600" />
-                          <span className="text-[9px] text-slate-500 mt-0.5">On</span>
+                        <label className="flex flex-col items-center justify-center h-10 px-3 rounded-md border border-slate-200 bg-slate-50 cursor-pointer">
+                          <input type="checkbox" checked={r.enabled} onChange={(e) => updateRateRow(idx, { enabled: e.target.checked })} className="w-4 h-4 accent-slate-900" />
+                          <span className="text-[9px] font-bold text-slate-500 mt-0.5 uppercase">Active</span>
                         </label>
                       </div>
                     </div>
@@ -434,63 +454,56 @@ export default function ExchangeRatesAdminPage() {
 
       {/* TAB 2: NOTICES */}
       {activeTab === 'notices' && (
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="text-xs sm:text-sm text-slate-500 bg-purple-50 px-3 py-2 rounded-lg border border-purple-100 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-purple-600 shrink-0" />
-              <span>এখানে যা লিখবেন, ইউজারের মডালে ঠিক তাই দেখাবে।</span>
+        <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="text-xs font-medium text-slate-600 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-slate-500 shrink-0" />
+              <span>Text written here will appear directly on the user modal.</span>
             </div>
             <div className="grid grid-cols-2 sm:flex gap-2">
-              <Button variant="outline" onClick={loadNotices} disabled={noticesLoading} className="text-xs sm:text-sm">
-                <RefreshCw className={`w-4 h-4 mr-1 sm:mr-2 ${noticesLoading ? 'animate-spin' : ''}`} /> Refresh
+              <Button variant="outline" onClick={loadNotices} disabled={noticesLoading} className="text-xs font-bold border-slate-300">
+                <RefreshCw className={`w-4 h-4 mr-1.5 ${noticesLoading ? 'animate-spin' : ''}`} /> Refresh
               </Button>
-              <Button onClick={saveAllNotices} disabled={noticesSaving} className="bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm">
-                {noticesSaving ? <Loader2 className="w-4 h-4 mr-1 sm:mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-1 sm:mr-2" />}
-                Save All Texts
+              <Button onClick={saveAllNotices} disabled={noticesSaving} className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                {noticesSaving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+                Save Texts
               </Button>
             </div>
           </div>
 
           {noticesLoading ? (
-            <div className="p-10 text-center">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-slate-400" />
+            <div className="p-16 text-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-slate-300" />
             </div>
           ) : (
-            <div className="space-y-5 sm:space-y-6">
+            <div className="space-y-6">
 
               {/* DATE RANGE EDITOR */}
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-xl shadow-sm overflow-hidden">
-                <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-amber-100/60 border-b border-amber-200 flex items-center justify-between gap-2">
-                  <h2 className="text-xs sm:text-sm font-bold text-amber-900 flex items-center gap-1.5 sm:gap-2">
-                    <CalendarDays className="w-4 h-4 shrink-0" />
-                    <span>📅 তারিখ / মেয়াদ (Date Range)</span>
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <CalendarDays className="w-4 h-4 text-slate-600 shrink-0" />
+                    <span>Validity Period</span>
                   </h2>
                   <button
                     onClick={toggleDateRangeEnabled}
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                      dateRangeEnabled
-                        ? 'text-emerald-600 bg-emerald-50'
-                        : 'text-slate-400 bg-slate-50'
+                      dateRangeEnabled ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 bg-slate-100'
                     }`}
-                    title={dateRangeEnabled ? 'Enabled (দেখাবে)' : 'Disabled (দেখাবে না)'}
                   >
-                    {dateRangeEnabled ? (
-                      <ToggleRight className="w-6 h-6" />
-                    ) : (
-                      <ToggleLeft className="w-6 h-6" />
-                    )}
+                    {dateRangeEnabled ? <ToggleRight className="w-5 h-5" /> : <ToggleLeft className="w-5 h-5" />}
                   </button>
                 </div>
-                <div className="p-3 sm:p-4 space-y-3">
+                <div className="p-4 space-y-4">
                   <div>
-                    <label className="text-[10px] sm:text-[11px] font-bold text-amber-900 block mb-1">
-                      মেয়াদ (User modal-এ এই লেখাটি দেখাবে)
+                    <label className="text-[11px] font-bold text-slate-600 block mb-1.5 uppercase tracking-wide">
+                      Date Range
                     </label>
                     <Input
                       value={dateRangeText}
                       onChange={(e) => setDateRangeText(e.target.value)}
                       placeholder="১/৯/২৬ থেকে ৩০/৯/২ পর্যন্ত মেয়াদ"
-                      className="h-10 bg-white border-amber-300 focus:border-amber-500 focus:ring-amber-200 font-medium"
+                      className="h-11 bg-white border-slate-200 focus-visible:ring-slate-900 font-medium text-slate-900"
                     />
                   </div>
 
@@ -500,49 +513,29 @@ export default function ExchangeRatesAdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => setDateRangeText(suggestDateRange())}
-                      className="text-[10px] sm:text-[11px] border-amber-300 bg-white hover:bg-amber-50 text-amber-900"
+                      className="text-[11px] font-bold border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                     >
-                      <CalendarDays className="w-3.5 h-3.5 mr-1" />
-                      আজ থেকে ৩০ দিন
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const t = new Date();
-                        t.setDate(t.getDate() + 30);
-                        setDateRangeText(
-                          `${formatBnDate(new Date())} থেকে ${formatBnDate(t)} পর্যন্ত মেয়াদ`,
-                        );
-                      }}
-                      className="text-[10px] sm:text-[11px] border-amber-300 bg-white hover:bg-amber-50 text-amber-900"
-                    >
-                      এ মাসের শেষ দিন পর্যন্ত
+                      <CalendarDays className="w-3.5 h-3.5 mr-1.5" /> Next 30 Days
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => setDateRangeText('')}
-                      className="text-[10px] sm:text-[11px] border-amber-300 bg-white hover:bg-amber-50 text-rose-700"
+                      className="text-[11px] font-bold border-slate-200 bg-white hover:bg-rose-50 text-rose-600"
                     >
-                      <Trash2 className="w-3.5 h-3.5 mr-1" />
-                      ক্লিয়ার
+                      <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Clear
                     </Button>
                   </div>
-
-                  <p className="text-[10px] text-amber-700">
-                    💡 এই লেখাটি user modal-এ "আজকের এক্সচেঞ্জ রেট" এর ঠিক নিচে দেখাবে।
-                  </p>
                 </div>
               </div>
 
               {/* Notice groups */}
               {sortedGroupKeys.map((groupKey) => (
-                <div key={groupKey} className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-                  <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-50 border-b border-slate-200">
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-700">
+                <div key={groupKey} className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                  <div className="px-4 py-3.5 bg-slate-50 border-b border-slate-200">
+                    <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-slate-500" />
                       {GROUP_LABELS[groupKey] || groupKey}
                     </h2>
                   </div>
@@ -550,23 +543,22 @@ export default function ExchangeRatesAdminPage() {
                     {groupedNotices[groupKey].map((n) => {
                       const idx = notices.findIndex((x) => x.key === n.key);
                       return (
-                        <div key={n.key} className="px-3 sm:px-4 py-3">
-                          {/* label + toggle row */}
-                          <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <div key={n.key} className="px-4 py-4 hover:bg-slate-50/50 transition-colors">
+                          <div className="flex items-start justify-between gap-3 mb-2">
                             <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-bold text-slate-700 break-words">
-                                {n.label}
+                              {/* ✅ এখানে রিয়েল নাম দেখানো হচ্ছে */}
+                              <p className="text-[13px] font-bold text-slate-900 break-words">
+                                {NOTICE_LABELS[n.key] || n.label || n.key}
                               </p>
-                              <p className="text-[9px] text-slate-400 font-mono mt-0.5 break-all">{n.key}</p>
+                              <p className="text-[10px] text-slate-400 font-mono mt-0.5 break-all">ID: {n.key}</p>
                             </div>
                             <button
                               onClick={() => updateNoticeRow(idx, { enabled: !n.enabled })}
                               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                                n.enabled ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 bg-slate-50'
+                                n.enabled ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 bg-slate-100'
                               }`}
-                              title={n.enabled ? 'Enabled (দেখাবে)' : 'Disabled (দেখাবে না)'}
                             >
-                              {n.enabled ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
+                              {n.enabled ? <ToggleRight className="w-5 h-5" /> : <ToggleLeft className="w-5 h-5" />}
                             </button>
                           </div>
 
@@ -574,7 +566,7 @@ export default function ExchangeRatesAdminPage() {
                             value={n.text}
                             onChange={(e) => updateNoticeRow(idx, { text: e.target.value })}
                             rows={2}
-                            className="w-full text-sm rounded-md border border-slate-200 p-2 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-100 resize-y"
+                            className="w-full text-sm rounded-xl border border-slate-200 p-3 outline-none focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 transition-all resize-y bg-white text-slate-900 font-medium"
                           />
                         </div>
                       );

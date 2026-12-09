@@ -2,8 +2,17 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Mail, ArrowLeft, Loader2, KeyRound, ShieldCheck } from 'lucide-react';
+import {
+  Mail,
+  ArrowLeft,
+  Loader2,
+  KeyRound,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { api, getErrMsg } from '@/components/lib/api';
+import { fullLogout } from '@/components/lib/appLock';
 
 type Step = 'identify' | 'reset' | 'done';
 
@@ -17,20 +26,27 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
   const [maskedEmail, setMaskedEmail] = useState('');
 
-  /* ─── Step 1: Send code ─── */
+  /* ─── Step 1: Send reset code ─── */
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    const id = identifier.trim();
+    if (!id) {
+      setError('ফোন নম্বর অথবা ইমেইল দিন');
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await api.post('/auth/forgot-password', {
-        phoneOrEmail: identifier,
+        phoneOrEmail: id,
       });
       const email = res.data?.data?.email || '';
       setMaskedEmail(email);
       setStep('reset');
     } catch (e: any) {
-      setError(getErrMsg(e));
+      setError(getErrMsg(e) || 'Reset code পাঠানো যায়নি');
     } finally {
       setLoading(false);
     }
@@ -40,23 +56,36 @@ export default function ForgotPasswordPage() {
   const resetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (code.length !== 6) {
+      setError('৬ সংখ্যার কোড দিন');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+      return;
+    }
+
     setLoading(true);
     try {
       await api.post('/auth/reset-password', {
-        phoneOrEmail: identifier,
+        phoneOrEmail: identifier.trim(),
         code,
         newPassword,
       });
+
+      // ✅ Password বদলেছে → পুরানো session বাতিল
+      fullLogout();
+
       setStep('done');
     } catch (e: any) {
-      setError(getErrMsg(e));
+      setError(getErrMsg(e) || 'Password reset ব্যর্থ হয়েছে');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    // ✅ FIX: items-start + py (justify-center সরানো) → scroll-able
     <div className="min-h-[100dvh] bg-white flex flex-col items-center px-4 py-8 sm:py-12 overflow-y-auto">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] p-6 sm:p-8 border border-slate-100 my-auto">
         <Link
@@ -92,8 +121,9 @@ export default function ForgotPasswordPage() {
                     placeholder="Phone or Email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="w-full h-14 bg-transparent text-[15px] font-semibold text-slate-700 placeholder:text-slate-400 outline-none pl-1"
+                    className="w-full h-14 bg-transparent text-[15px] font-semibold text-slate-700 placeholder:text-slate-400 outline-none pl-1 pr-3"
                     required
+                    disabled={loading}
                   />
                 </div>
               </div>
@@ -154,6 +184,7 @@ export default function ForgotPasswordPage() {
                   }
                   className="w-full h-14 px-4 rounded-xl bg-white border border-slate-200 focus:border-slate-400 outline-none text-[22px] font-bold text-center tracking-[0.5em] text-slate-800"
                   required
+                  disabled={loading}
                 />
               </div>
 
@@ -170,15 +201,24 @@ export default function ForgotPasswordPage() {
                     className="w-full h-14 bg-transparent text-[15px] font-semibold text-slate-700 placeholder:text-slate-400 outline-none px-4 pr-12"
                     required
                     minLength={6}
+                    disabled={loading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 p-2 text-slate-400 hover:text-slate-700 text-xs font-bold"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 p-2 text-slate-400 hover:text-slate-700"
                   >
-                    {showPassword ? 'HIDE' : 'SHOW'}
+                    {showPassword ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
                   </button>
                 </div>
+                <p className="mt-1 text-[10px] font-medium text-slate-400">
+                  কমপক্ষে ৬ অক্ষরের শক্তিশালী পাসওয়ার্ড দিন
+                </p>
               </div>
 
               {error && (
@@ -189,7 +229,6 @@ export default function ForgotPasswordPage() {
                 </div>
               )}
 
-              {/* ✅ Reset Button */}
               <button
                 type="submit"
                 disabled={loading}
@@ -210,7 +249,8 @@ export default function ForgotPasswordPage() {
                   setNewPassword('');
                   setError('');
                 }}
-                className="w-full text-[13px] text-slate-500 font-semibold hover:text-slate-800 py-2"
+                disabled={loading}
+                className="w-full text-[13px] text-slate-500 font-semibold hover:text-slate-800 py-2 disabled:opacity-50"
               >
                 Didn't get code? Try again
               </button>
